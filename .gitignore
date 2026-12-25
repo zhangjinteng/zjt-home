@@ -1,0 +1,8 @@
+node_modules/
+.DS_Store
+/backups/
+/previews/
+/*.zip
+.env
+.env.*
+*.log
