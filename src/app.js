@@ -260,6 +260,8 @@ if(initialSpot==='fish'){
  Object.assign(s,{room:3,spot:'整墙柜',tab:'灯光'});
 }else if(initialSpot==='kitchen'){
  Object.assign(s,{room:5,spot:'冰箱地柜',tab:'灯光'});
+}else if(initialSpot==='entry-kitchen'){
+ Object.assign(s,{room:6,spot:'望向厨房',tab:'灯光'});
 }else if(initialSpot==='utility'){
  Object.assign(s,{room:8,spot:'全景',tab:'灯光'});
 }else if(initialSpot==='laundry'){
