@@ -35,6 +35,16 @@ function stage(w,h){
   };
 }
 
+test('top view measures the extended balcony and keeps the original bottom span',()=>{
+  const w=1388,h=738,svg={};
+  const {scale,centerX,centerZ}=topScale(w,h);
+  const bounds=dimensions(svg,w,h,centerX,centerZ,scale);
+  assert.match(svg.innerHTML,/>2\.00<\/text>.*>3\.00<\/text>.*>8\.40 m<\/text>/);
+  const west=w/2+(-4.70-centerX)*scale;
+  assert.ok(Math.abs(bounds[0].left+5-west)<1e-6);
+  assert.ok(bounds[2].right<west,'left dimension line clears the glass');
+});
+
 test('labels grow on approach and retain a readable minimum size',()=>{
   const view=stage(1388,738);
   const pose=wholePose(1388,738);
@@ -46,8 +56,8 @@ for(const [w,h] of [[1388,738],[974,604],[368,506],[298,420]]){
   test('full apartment projection at '+w+' × '+h+', including rotations',()=>{
     const view=stage(w,h);
     let original=0,placed=0;
-    const {scale,centerZ}=topScale(w,h);
-    const topPose=[0,.84,centerZ,0,Math.PI/2,h/(2*scale*Math.tan(17*Math.PI/180))];
+    const {scale,centerX,centerZ}=topScale(w,h);
+    const topPose=[centerX,.84,centerZ,0,Math.PI/2,h/(2*scale*Math.tan(17*Math.PI/180))];
     const {pins:plan}=view(topPose);
     const divider=h/2+(5.90-centerZ)*scale;
     assert.ok(plan[10].pos.y+plan[10].dy<=divider,'the study balcony label stays above the divider');

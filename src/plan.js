@@ -10,6 +10,12 @@ export const northDegrees=-22;
 // The table and sideboard share a centreline along the right-hand wall.
 export const dining={tableX:2.37,z:-1.16,cabinetBack:4.09,stripDepth:.322};
 export const balconyEnd=7.90; // Beyond the 11.8 m chain, estimated from the drawing.
+// One continuous floor extending out from the kitchen wall.
+const utilityWidth=2.00;
+export const utility={
+  left:axes.top[0]-utilityWidth,right:axes.top[0],top:axes.left[0],bottom:axes.left[1],
+  x:axes.top[0]-utilityWidth/2,z:(axes.left[0]+axes.left[1])/2
+};
 export const zones=[
   // Room, left, top, right, bottom, floor finish
   [0,.30,-.05,4.20,3.80,'tile'],
@@ -21,7 +27,7 @@ export const zones=[
   [5,-2.70,-5.90,.30,-3.60,'stone'],
   [6,.30,-5.90,1.50,-2.40,'tile'],
   [7,1.50,-4.40,4.20,-2.40,'stone'],
-  [8,-4.10,-5.90,-2.70,-3.60,'stone'],
+  [8,utility.left,utility.top,utility.right,utility.bottom,'stone'],
   [10,-4.20,2.60,-2.70,5.90,'deck'],
   [9,-4.20,5.90,.30,balconyEnd,'deck']
 ];
@@ -59,7 +65,9 @@ export const walls=[
   ['x',3.80,.30,4.20,0,null,[1.30,3.40,'bay'],.20]
 ];
 export const rails=[
-  ['x',-5.90,-4.10,-2.70,8],['z',-4.10,-5.90,-3.60,8],['x',-3.60,-4.10,-2.70,8],
+  ['x',utility.top,utility.left,utility.right,8],
+  ['z',utility.left,utility.top,utility.bottom,8],
+  ['x',utility.bottom,utility.left,utility.right,8],
   // Meet the faces of the 18 cm study wall and the 20 cm balcony divider.
   ['z',-4.20,2.69,5.80,10],['z',-4.20,6.00,balconyEnd,9],
   ['x',balconyEnd,-4.20,.30,9],['z',.30,6.00,balconyEnd,9]

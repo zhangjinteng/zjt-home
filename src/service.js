@@ -1,7 +1,7 @@
 import {MeshBasicMaterial} from 'three';
 import {appliances} from './data.js';
 import {bathFurniture} from './bathroom.js';
-import {walls} from './plan.js';
+import {utility,walls} from './plan.js';
 
 // Between the fridge and the entry wall. Depth includes doors and worktop.
 const base={x:-.80,back:-3.70,width:2,depth:.50};
@@ -11,6 +11,7 @@ const fridgeX=base.x-(base.width+tower.width)/2, faceZ=base.back-tower.depth;
 // Project from the inside face of the wall opposite the WC, into the shower tray.
 const showerWall=walls.find(w=>w[0]==='x'&&w[5]===7);
 const wallZ=showerWall[1]+showerWall[7]/2, showerX=3.71, headZ=wallZ+.366;
+const washer=appliances[12],rack=appliances[9];
 
 // Only the surfaces that need to stay legible in the close-up and floor plan.
 export const serviceFurniture = [
@@ -24,8 +25,8 @@ export const serviceFurniture = [
   ...bathFurniture,
   [7,2.945,.46,-2.89,.42,.16,.59,'bathWet'],  // 马桶
   [7,showerX,1.83,headZ,.29,.06,.29,'bathWet'], // 花洒
-  [8,-3.46,.51,-5.47,.64,.86,.61],       // 洗衣机
-  [8,-3.42,1.80,-4.18,.97,.06,.30]       // 晾衣架
+  [8,washer.x,.51,washer.z,.64,.86,.61], // 洗衣机
+  [8,rack.x,rack.y,rack.z,.97,.06,.30]   // 晾衣架
 ];
 
 export function furnishService({part,ao,box,ball,cyl,plant,painting,effects}){
@@ -181,27 +182,28 @@ export function furnishService({part,ao,box,ball,cyl,plant,painting,effects}){
 
   // Utility balcony. Keep the centre unobstructed for access from the kitchen.
   part('room8');
-  ao(-3.46,-5.47,.648,.625);
-  box(-3.46,.484,-5.47,.643,.922,.604,ivory,.031);
-  box(-3.46,.835,-5.162,.597,.135,.024,stone,.009);
-  cyl(-3.442,.84,-5.131,.042,.032,metal,.042,halfPi);
-  box(-3.275,.837,-5.146,.156,.065,.012,black,.005);
-  box(-3.286,.837,-5.137,.091,.022,.011,indicator(12));
-  for(const [z,r,c] of [[-5.156,.231,steel],[-5.132,.211,dark],[-5.112,.177,0x324454]]){
-    cyl(-3.46,.451,z,r,.038,c,r,halfPi);
+  const {x:wx,z:wz}=washer;
+  ao(wx,wz,.648,.625);
+  box(wx,.484,wz,.643,.922,.604,ivory,.031);
+  box(wx,.835,wz+.308,.597,.135,.024,stone,.009);
+  cyl(wx+.018,.84,wz+.339,.042,.032,metal,.042,halfPi);
+  box(wx+.185,.837,wz+.324,.156,.065,.012,black,.005);
+  box(wx+.174,.837,wz+.333,.091,.022,.011,indicator(washer.id));
+  for(const [dz,r,c] of [[.314,.231,steel],[.338,.211,dark],[.358,.177,0x324454]]){
+    cyl(wx,.451,wz+dz,r,.038,c,r,halfPi);
   }
-  ball(-3.514,.514,-5.087,.083,.021,.006,0x667d8b,0,.453);
+  ball(wx-.054,.514,wz+.383,.083,.021,.006,0x667d8b,0,.453);
   for(let i=0;i<2;i++){
-    box(-3.66+.159*i,.998+i*.021,-5.57,.126,.231+i*.043,.116,i?blue:ivory,.022);
-    cyl(-3.66+.159*i,1.122+i*.043,-5.57,.033,.047,i?ivory:blue);
+    box(wx-.20+.159*i,.998+i*.021,wz-.10,.126,.231+i*.043,.116,i?blue:ivory,.022);
+    cyl(wx-.20+.159*i,1.122+i*.043,wz-.10,.033,.047,i?ivory:blue);
   }
-  for(const z of [-4.314,-4.046])cyl(-3.42,1.80,z,.016,.974,steel,.016,0,halfPi);
-  for(const x of [-3.83,-3.01]){
-    box(x,1.818,-4.18,.044,.045,.316,metal);
-    cyl(x,1.945,-4.18,.011,.232,metal);
+  for(const side of [-1,1]){
+    cyl(rack.x,rack.y,rack.z+side*.134,.016,.974,steel,.016,0,halfPi);
+    box(rack.x+side*.41,1.818,rack.z,.044,.045,.316,metal);
+    cyl(rack.x+side*.41,1.945,rack.z,.011,.232,metal);
   }
-  box(-3.42,2.024,-4.18,.922,.067,.125,ivory,.012);
-  box(-3.42,1.994,-4.113,.102,.012,.012,indicator(9));
-  plant(-3.776,0,-3.944,1.04);
-  plant(-3.312,0,-3.928,.724);
+  box(rack.x,2.024,rack.z,.922,.067,.125,ivory,.012);
+  box(rack.x,1.994,rack.z+.067,.102,.012,.012,indicator(rack.id));
+  plant(utility.left+.324,0,-3.944,1.04);
+  plant(utility.left+.788,0,-3.928,.724);
 }

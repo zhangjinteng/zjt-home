@@ -123,6 +123,16 @@ for(const [name,room,balcony,expected] of [
   assert.deepEqual(parts.sort((a,b)=>a[0]-b[0] || a[1]-b[1]),expected);
 });
 
+test('the utility balcony is one 2.00 × 2.30 m floor with glass only at its outer edges',()=>{
+  assert.deepEqual(zones.filter(z=>z[0]===8),[[8,-4.70,-5.90,-2.70,-3.60,'stone']]);
+  assert.equal(roomAt(-4.40,-4.75),8);
+  assert.deepEqual(rails.filter(r=>r[4]===8),[
+    ['x',-5.90,-4.70,-2.70,8],['z',-4.70,-5.90,-3.60,8],['x',-3.60,-4.70,-2.70,8]
+  ]);
+  assert.deepEqual([rooms[8].x,rooms[8].z],[-3.70,-4.75]);
+  for(const d of [...lights,...appliances].filter(d=>d.room===8))assert.equal(d.x,rooms[8].x,d.name);
+});
+
 test('the three balconies have distinct floors and railings',()=>{
   assert.equal(roomAt(-3.40,-4.80),8);
   assert.equal(roomAt(-3.40,4.20),10);

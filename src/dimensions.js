@@ -1,17 +1,20 @@
-import {axes,balconyEnd,zones} from './plan.js';
+import {axes,balconyEnd,utility,zones} from './plan.js';
+
+// The utility balcony projects beyond the left end of the 8.40 m bottom chain.
+const leftEdge=utility.left,rightEdge=axes.bottom.at(-1);
 
 // Keep all dimensions tied to wall axes. The projecting terrace is
 // deliberately outside the drawing's 11.80 m dimension.
 export function topScale(w,h){
   const top=w<720?106:96, bottom=64;
-  const depth=balconyEnd-axes.left[0],width=axes.bottom.at(-1)-axes.bottom[0];
+  const depth=balconyEnd-axes.left[0],width=rightEdge-leftEdge;
   const scale=Math.max(1,Math.min((w-96)/width,(h-top-bottom)/depth));
-  return {scale,centerZ:balconyEnd-depth/2-(top-bottom)/2/scale};
+  return {scale,centerX:(leftEdge+rightEdge)/2,centerZ:balconyEnd-depth/2-(top-bottom)/2/scale};
 }
 
 export function dimensions(svg,w,h,x,z,scale){
   const X=t=>w/2+(t-x)*scale,Z=t=>h/2+(t-z)*scale;
-  const left=X(axes.bottom[0]),right=X(axes.bottom.at(-1));
+  const left=X(leftEdge),right=X(rightEdge);
   const top=Z(axes.left[0]),bottom=Z(balconyEnd);
   const chain=w>620 && scale>=34 && bottom<h-54 && top>88 && left>88 && right<w-88;
   const reserved=[];
@@ -33,7 +36,7 @@ export function dimensions(svg,w,h,x,z,scale){
       {left:p-5,right:q+5,top:offset-11,bottom:offset+11});
   }
   if(chain){
-    measure(axes.top,false,top-17);
+    measure([utility.left,...axes.top],false,top-17);
     measure(axes.bottom,false,bottom+16);
     measure(axes.left,true,left-24);
     measure(axes.right,true,right+24);
