@@ -52,7 +52,7 @@ test('labels grow on approach and retain a readable minimum size',()=>{
   assert.ok(scales[0]>=.85 && scales[0]<scales[1] && scales[1]<scales[2] && scales[2]<=1.15);
 });
 
-for(const [w,h] of [[1388,738],[974,604],[368,506],[298,420]]){
+for(const [w,h] of [[1868,906],[1388,738],[974,604],[390,844],[368,506],[298,420]]){
   test('full apartment projection at '+w+' × '+h+', including rotations',()=>{
     const view=stage(w,h);
     let original=0,placed=0;

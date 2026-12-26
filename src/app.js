@@ -51,6 +51,7 @@ function syncDragMode(){
  display.classList.toggle('pan',s.pan);
 }
 function chrome(){
+ document.body.classList.toggle('central',s.central);
  const curr=env(s.room),list=lamps(s.room);
  $('#brand').innerHTML='<span>'+ico('House')+'</span>我的家<small>8.4 × 11.8 m</small>';
  $('nav').innerHTML=[-1,...rooms.map(r=>r.id)].map(id=>btn(ico(env(id).icon)+env(id).name,'room:'+id,(id===s.room?'active ':'')+(lightSummary(lamps(id)).on?'lit':''))).join('');
@@ -67,7 +68,6 @@ function chrome(){
    s.spot==='拱形双开门'?'点击双开门开合':lightHint+(s.room>=0?' · 双击空白返回':'');
  $('footer').innerHTML='<small>光照</small>'+options(skies,'sky',s.mode)+div+'<small>场景</small>'+options(['观影','晚安','全关','回家','离家'],'scene',s.scene,'scene')+masterLights();
  $('aside').hidden=!s.panel;
- document.body.classList.toggle('central',s.central);
  display.dataset.sky=s.mode;
  $('#sideHead').innerHTML=row('<div><small>'+(s.room<0?'全屋':'当前房间')+'</small><h2>'+(s.room<0?'全屋设备':curr.name)+'</h2></div>',btn(icon(curr.icon),'room:-1','','返回全屋'))+'<small>'+air(curr)+'　空气 <span class="good">优</span>　AQI 27</small>';
  $('#tabs').innerHTML=options(allTabs(),'tab',s.tab);
@@ -275,5 +275,7 @@ if(initialSpot==='fish'){
 }else if(initialSpot==='sideboard'){
  Object.assign(s,{room:4,spot:'餐边柜',tab:'灯光'});
 }
+// Start the whole-home view in control mode, keeping room links with their panels.
+s.central=s.room<0;
 render();
 try{view=makeView(display,choose,act);view?.update()}catch(err){console.error(err);$('.labels').innerHTML='<p style="padding:25% 5%;text-align:center">3D 视图加载失败，请启用浏览器 WebGL 2 后刷新。</p>'}
