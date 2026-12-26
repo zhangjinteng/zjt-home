@@ -1,11 +1,14 @@
 // [roomId, centreX, centreY, centreZ, width, height, depth, mesh group?, label overlap weight?]
-import { walls } from './plan.js';
+import { wardrobe, wardrobeRacks, balconyArch, walls } from './plan.js';
 import { loungeFurniture } from './lounge.js';
 import { bedroomFurniture } from './bedrooms.js';
 import { serviceFurniture } from './service.js';
 export const furniture=[
   ...loungeFurniture, ...bedroomFurniture, ...serviceFurniture,
   [0,2.35,.54,4.1,2.1,.18,.58,'wall'+walls.findIndex(w=>w[6]?.[2]==='bay')],
-  [9,-2.95,.57,6.89,1.64,.28,.66],
+  ...wardrobeRacks.map(({x,z,width,yaw,group})=>[9,x,wardrobe.height/2,z,
+    yaw===Math.PI/2?wardrobe.depth:width,wardrobe.height,yaw===Math.PI/2?width:wardrobe.depth,group]),
+  [9,balconyArch.x,.99,balconyArch.z,balconyArch.depth,1.95,2*balconyArch.radius,
+    'wall'+walls.findIndex(w=>w[6]?.[2]==='balconyArch')],
   [10,-3.88,.75,4.605,.44,.52,2.14]
 ];

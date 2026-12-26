@@ -5,15 +5,21 @@ import {sideboardView} from './sideboard.js';
 import {brightness,lightSummary} from './lighting.js';
 import {rooms,lamps,acs,state as s,appliances,byRoom} from './data.js';
 
-import {dining,northDegrees} from './plan.js';
+import {balconyArch,dining,laundry,northDegrees,wardrobeRacks} from './plan.js';
 import {topScale,dimensions,wholePose} from './dimensions.js';
 
 const rad=Math.PI/180;
+const [west,north,south]=wardrobeRacks;
+export const wardrobeViews={
+ '货架衣柜':[(west.x+balconyArch.x)/2,1.01,balconyArch.z,90,24,5.70],
+ '短衣区':[north.x-.16,1.05,north.z+.2,20,10,4.85],
+ '长衣区':[south.x-.16,1.05,south.z-.2,160,10,4.85]
+};
 const closeups=[
  [2.25,.92,2.02,13,46,6.88],[-1.32,.81,4.32,40,43,6.26],[-2.36,.90,.96,24,37,5.9],
  [-1.22,.87,-2.02,-29,29,6.95],[2.58,1.05,dining.z,-37,37,6.55],[-1.24,.84,-4.77,103,29,6.94],
  [.98,1,-4.36,-55,39,6.10],[2.84,.95,-3.41,-177,43,5.96],[rooms[8].x,1.04,rooms[8].z,-54,29,7.04],
- [-1.95,.94,6.90,10,38,7.35],[-3.45,.96,4.25,-99,26,6.55]
+ [-1.95,.94,6.90,35,39,7.95],[-3.45,.96,4.25,-99,26,6.55]
 ];
 export const views=[
  {'电视墙':[.558,.995,2.2,103,5,4.68],'鱼缸':[appliances[2].x,.68,appliances[2].z,-79,16,3.36],'飘窗':[2.35,.91,3.97,178,27,4.25]},
@@ -25,8 +31,10 @@ export const views=[
  {'入户门':[1.39,1,-5.18,-77,17,3.95],'鞋柜':[.875,1,-5.69,-19,17,3.86]},
  {'干区入口':[1.49,1.087,-3.32,-93,3,4.07],'拱窗':[1.458,1.38,-2.898,-103,3,2.42],
   '洗漱台':[2.02,1.135,-2.787,178,16,3.89],'淋浴区':[3.38,1.04,-3.62,5,25,4.56]},
- {'洗衣机':[appliances[12].x,.63,appliances[12].z,25,24,2.84]},
- {'茶座':[-2.95,.6,6.89,17,34,3.7]},
+ {'洗衣台':[laundry.x,.65,laundry.z,8,16,3.10],
+  '洗衣机':[appliances[12].x,.53,appliances[12].z,12,9,2.14]},
+ {'拱形双开门':[balconyArch.x,1.04,balconyArch.z,90,3,4.15],
+  ...wardrobeViews},
  {'花架':[-3.88,.83,4.605,75,30,3.9],'书房门':[-3.37,1.02,2.75,25,32,4.75]}
 ];
 export function makeView(el,choose,act){
@@ -51,7 +59,12 @@ export function makeView(el,choose,act){
    let [x,y,z,az,alt,d]=views[room]?.[s.spot]||closeups[room];
    if(top){alt=89.97;az=0;d*=1.39;y=.4;z=rooms[room].z}
    if(low){alt=21;d*=1.06}
-   const minAspect=s.spot==='餐边柜' ? .96 : room===7&&s.spot!=='全景' ? .86 : 1.25;
+   // Leave room for the second row of controls above the arch on narrow screens.
+   if(s.spot==='拱形双开门'&&matchMedia('(max-width:960px)').matches){
+     y=1.22;d=4.85;
+   }
+   const minAspect=(wardrobeViews[s.spot]||s.spot==='洗衣台') ? 1.02 : s.spot==='餐边柜' ? .96 : s.spot==='拱形双开门' ? .81 :
+     (room===7||room===8)&&s.spot!=='全景' ? .86 : 1.25;
    return [x,y,z,az*rad,alt*rad,d*Math.max(1,minAspect/aspect)];
   }
   if(top){
@@ -92,15 +105,19 @@ export function makeView(el,choose,act){
       tag(roomAnchor(room),name,()=>choose(id),lightSummary(lamps(id)).on,id===0);
     }else{
      // Keep device labels off the architectural close-ups.
-     if((s.room===7&&s.spot!=='全景')||['阳台通道','阳台门','书房门','整墙柜','冰箱地柜','电视墙'].includes(s.spot)){schedule();return}
+     if((s.room===7&&s.spot!=='全景')||wardrobeViews[s.spot]||['阳台通道','阳台门','书房门','整墙柜','冰箱地柜','电视墙','洗衣台','拱形双开门'].includes(s.spot)){schedule();return}
      for(const l of lamps(s.room)){
+      if(s.spot==='洗衣机')continue;
       if(s.spot==='餐边柜'&&l.id!==15)continue;
       const {anchor,group}=model.fixtures[l.id],value=brightness(l);
       const pin=l.id===15?anchor.clone().add(new T.Vector3(0,0,-.76)):anchor;
       tag(pin,l.name+' · '+(l.offline?'离线':value?value+'%':'关闭'),()=>act('light',l.id),value,false,group);
      }
      if(s.spot==='餐边柜'){schedule();return}
-     for(const a of appliances.filter(a=>byRoom(s.room,a.room)))tag(new T.Vector3(a.x,a.y,a.z),a.name+' · '+(a.on?'开启':'关闭'),()=>act('app',a.id),a.on);
+     for(const a of appliances.filter(a=>byRoom(s.room,a.room))){
+      if(s.spot==='洗衣机'&&a.name!==s.spot)continue;
+      tag(new T.Vector3(a.x,a.y,a.z),a.name+' · '+(a.on?'开启':'关闭'),()=>act('app',a.id),a.on);
+     }
      for(const a of acs.filter(a=>a.room===s.room))tag(new T.Vector3(a.x,a.y,a.z),'空调 · '+(a.on?a.temp+'°C':'已关闭'),()=>act('ac',a.room),a.on,false,'ac'+a.room);
     }
    }
@@ -109,7 +126,10 @@ export function makeView(el,choose,act){
  let doorTick=0;
  function draw(now){
   frame=0;
-  if(model.bathDoor.step(s.bathOpen,Math.min(.055,(now-doorTick)/1000))){
+  const dt=Math.min(.055,(now-doorTick)/1000);
+  const bathMoving=model.bathDoor.step(s.bathOpen,dt);
+  const archMoving=model.archDoor.step(s.archOpen,dt);
+  if(bathMoving||archMoving){
    renderer.shadowMap.needsUpdate=true;
    schedule();
   }
@@ -186,15 +206,26 @@ export function makeView(el,choose,act){
   }
   for(const it of items)if(!shown.has(it)){it.node.style.visibility='hidden';it.link.hidden=true}
  }
- let cabinetHit=false;
+ let fittingHit=false;
  function pick(e){
-   cabinetHit=false;
-   if(s.room!==-1&&s.spot!=='餐边柜')return;
+   fittingHit=false;
+   if(s.room!==-1&&s.spot!=='餐边柜'&&s.spot!=='拱形双开门')return;
    const b=canvas.getBoundingClientRect(),ray=new T.Raycaster();
    ray.setFromCamera({x:2*(e.clientX-b.left)/w-1,y:1-2*(e.clientY-b.top)/h},camera);
    if(s.spot==='餐边柜'){
-     cabinetHit=model.sideboard.toggle(ray,performance.now());
-     if(cabinetHit)schedule();
+     fittingHit=model.sideboard.toggle(ray,performance.now());
+     if(fittingHit)schedule();
+     return;
+   }
+   if(s.spot==='拱形双开门'){
+     // Include the space between the leaves, so the same tap can close them.
+     fittingHit=ray.intersectObjects(model.archDoor.leaves,true).length>0;
+     if(!fittingHit){
+       const {x,z,radius,spring}=balconyArch;
+       const hit=ray.ray.intersectPlane(new T.Plane(new T.Vector3(1,0,0),-x),new T.Vector3());
+       fittingHit=!!hit&&hit.y>=0&&Math.hypot(hit.z-z,Math.max(0,hit.y-spring))<=radius;
+     }
+     if(fittingHit)act('archDoor');
      return;
    }
    const hit=ray.intersectObject(model.home,true).find(i=>i.object.userData.room!=null);
@@ -228,7 +259,7 @@ export function makeView(el,choose,act){
  canvas.onpointercancel=()=>{drag=null;pts.clear()};
  canvas.oncontextmenu=e=>e.preventDefault();
  canvas.onwheel=e=>{e.preventDefault();tween=null;pose[5]=clamp(pose[5]*Math.exp(e.deltaY*.001),2,zoomLimit);schedule()};
- canvas.ondblclick=()=>{if(!cabinetHit)choose(-1)};
+ canvas.ondblclick=()=>{if(!fittingHit)choose(-1)};
  resize();new ResizeObserver(resize).observe(el);
  return {fly,update,redraw(){model.update();schedule()},reset:()=>fly(),roomCamera(){
    const cam=new T.PerspectiveCamera(72,16/9,.03,35);

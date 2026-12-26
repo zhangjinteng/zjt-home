@@ -1,7 +1,8 @@
 import {createElement,House,Sofa,BedDouble,Monitor,Grid2x2,Utensils,CookingPot,DoorOpen,Bath,Sun,Sprout,Lightbulb,Snowflake,Bot,ShieldCheck,ChevronRight,PanelRight,Scan,Tags,Wifi,Zap,Tv,Speaker,Waves,Droplets,Fan,Wind,Moon,Shirt,Video,Camera,X,RotateCcw,Power,ArrowLeft,Play,Pause,BatteryCharging,Check,CloudSun,Maximize2,Rotate3D,Move} from 'lucide';
 import {rooms,lights,lamps,acs,acByRoom,byRoom,state as s,appliances} from './data.js';
 import {brightness,lightSummary,setBrightness,setAllLights,toggleLight} from './lighting.js';
-import {makeView,views} from './view.js';
+import {makeView,views,wardrobeViews} from './view.js';
+import {wardrobe,wardrobeRacks} from './plan.js';
 const icons={House,Sofa,BedDouble,Monitor,Grid2x2,Utensils,CookingPot,DoorOpen,Bath,Sun,Sprout,Lightbulb,Snowflake,Bot,ShieldCheck,ChevronRight,PanelRight,Scan,Tags,Wifi,Zap,Tv,Speaker,Waves,Droplets,Fan,Wind,Moon,Shirt,Video,Camera,X,RotateCcw,Power,ArrowLeft,Play,Pause,BatteryCharging,Check,CloudSun,Maximize2,Rotate3D,Move};
 const $=s=>document.querySelector(s),ico=k=>createElement(icons[k]).outerHTML;
 const icon=n=>'<span class="ic">'+ico(n)+'</span>';
@@ -61,7 +62,9 @@ function chrome(){
   btn('','dragMode')+div+btn(ico('Tags')+'标签','tags',s.tags?'active':'')+btn(ico('PanelRight')+'面板','panel')+btn(ico('Scan')+(s.central?'退出':'中控'),'central');
  syncDragMode();
  const lightHint=list.length?ico('Lightbulb')+countLights(list)+' 盏灯开启':'暂无独立灯光';
- $('.hint').innerHTML=s.spot==='餐边柜'?'点击柜门或抽屉开合':lightHint+(s.room>=0?' · 双击空白返回':'');
+ $('.hint').innerHTML=s.spot==='餐边柜'?'点击柜门或抽屉开合':
+   wardrobeViews[s.spot]?'柜深 '+Math.round(wardrobe.depth*100)+' cm · 通道 '+Math.round(wardrobe.aisle*100)+' cm':
+   s.spot==='拱形双开门'?'点击双开门开合':lightHint+(s.room>=0?' · 双击空白返回':'');
  $('footer').innerHTML='<small>光照</small>'+options(skies,'sky',s.mode)+div+'<small>场景</small>'+options(['观影','晚安','全关','回家','离家'],'scene',s.scene,'scene')+masterLights();
  $('aside').hidden=!s.panel;
  document.body.classList.toggle('central',s.central);
@@ -90,11 +93,15 @@ function roomLightStatus(list){
 function roomTools(){
  if(s.room<0)return '';
  const l=lamps(s.room);
- const door=s.room===7?device('湿区平开门',btn(s.bathOpen?'关门':'开门','bathDoor','action'),s.bathOpen?'已打开':'已关闭'):'';
+ const doorControl=(name,open,op)=>device(name,btn(open?'关门':'开门',op,'action'),open?'已打开':'已关闭');
+ const details=wardrobeViews[s.spot]?device('货架衣柜',wardrobeRacks.length+' 组',
+   '俯视图左侧宽 '+Math.round(wardrobeRacks[0].width*100)+' cm，上下各宽 '+Math.round(wardrobeRacks[1].width*100)+' cm'):
+   s.room===7?doorControl('湿区平开门',s.bathOpen,'bathDoor'):
+   s.room===9?doorControl('拱形双开门',s.archOpen,'archDoor'):'';
  const tv=s.spot==='电视墙'?device('电视',btn(appliances[0].on?'关闭电视':'打开电视','app:0','action')):'';
  const seat=s.room===3?device('显示办公椅','<button type="button" class="switch'+(s.studyChair?' on':'')+'" role="switch" aria-checked="'+s.studyChair+'" aria-label="显示办公椅" data-do="seat"></button>'):'';
  return '<div class="caps">'+(l.length?'<span id="room-lights">'+roomLightStatus(l)+'</span>':'')+(acByRoom[s.room]?'<span><i class="dot'+(acByRoom[s.room].on?' ok':'')+'"></i>空调'+(acByRoom[s.room].on?'运行中':'已关')+'</span>':'')+'</div>'+
- (views[s.room]?card('Scan',env(s.room).name+'视角','<div class="chips">'+options(['全景',...Object.keys(views[s.room])],'spot',s.spot)+'</div>'+seat+door+tv):'');
+ (views[s.room]?card('Scan',env(s.room).name+'视角','<div class="chips">'+options(['全景',...Object.keys(views[s.room])],'spot',s.spot)+'</div>'+seat+details+tv):'');
 }
 function lightControl(l){
  const on=brightness(l)>0;
@@ -178,6 +185,7 @@ function act(op,n,arg){
  switch(op){
  case 'room':return choose(i);
  case 'bathDoor':s.bathOpen=!s.bathOpen;break;
+ case 'archDoor':s.archOpen=!s.archOpen;break;
  case 'seat':s.studyChair=!s.studyChair;break;
  case 'spot':s.spot=n;s.view='等轴';view?.fly();break;
  case 'view':s.view=n;s.spot='全景';view?.fly();break;
@@ -254,6 +262,12 @@ if(initialSpot==='fish'){
  Object.assign(s,{room:5,spot:'冰箱地柜',tab:'灯光'});
 }else if(initialSpot==='utility'){
  Object.assign(s,{room:8,spot:'全景',tab:'灯光'});
+}else if(initialSpot==='laundry'){
+ Object.assign(s,{room:8,spot:'洗衣台',tab:'家电'});
+}else if(initialSpot==='arch'){
+ Object.assign(s,{room:9,spot:'拱形双开门',tab:'灯光'});
+}else if(initialSpot==='wardrobe'){
+ Object.assign(s,{room:9,spot:'货架衣柜',tab:'灯光'});
 }else if(initialSpot==='master-balcony'){
  Object.assign(s,{room:9,spot:'全景',tab:'灯光'});
 }else if(initialSpot==='study-balcony'){

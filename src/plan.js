@@ -7,15 +7,33 @@ export const axes={
   right: [-5.90,-4.40,-2.40,3.80,5.90]
 };
 export const northDegrees=-22;
+export const wallHeight=2.06;
 // The table and sideboard share a centreline along the right-hand wall.
 export const dining={tableX:2.37,z:-1.16,cabinetBack:4.09,stripDepth:.322};
 export const balconyEnd=7.90; // Beyond the 11.8 m chain, estimated from the drawing.
+export const glazing={cap:.056,capDepth:.064,pane:.019,sill:.16};
+// The divider runs from the bedroom wall to the inside of the glazing cap.
+export const balconyArch={x:-2.17,z:6.93,radius:.53,spring:1.435,depth:.12};
+// The two returns face each other, centred on the arched doorway.
+export const wardrobe={depth:.50,aisle:.80,height:2};
+const {depth,aisle}=wardrobe;
+const westEdge=axes.bottom[0]+.07;
+const start=westEdge+depth+.02, end=balconyArch.x-balconyArch.depth/2-.06;
+export const wardrobeRacks=[
+  {group:'wardrobeWest',x:westEdge+depth/2,z:balconyArch.z,width:2*depth+aisle,yaw:Math.PI/2},
+  ...[-1,1].map(sign=>({
+    group:sign<0?'wardrobeNorth':'wardrobeSouth',x:(start+end)/2,
+    z:balconyArch.z+sign*(aisle+depth)/2,width:end-start,yaw:sign<0?0:Math.PI
+  }))
+];
 // One continuous floor extending out from the kitchen wall.
 const utilityWidth=2.00;
 export const utility={
   left:axes.top[0]-utilityWidth,right:axes.top[0],top:axes.left[0],bottom:axes.left[1],
   x:axes.top[0]-utilityWidth/2,z:(axes.left[0]+axes.left[1])/2
 };
+// Keep the back clear of the glazing sill and the front behind the kitchen jamb.
+export const laundry={x:utility.x,z:utility.top+.40,width:1.60,bayWidth:.68,depth:.64,height:.92};
 export const zones=[
   // Room, left, top, right, bottom, floor finish
   [0,.30,-.05,4.20,3.80,'tile'],
@@ -62,7 +80,9 @@ export const walls=[
   ['x',5.90,-2.70,.30,1,9,[-1.95,-.45,'balconyDoor'],.20],
   ['z',4.20,-2.40,-.05,4,null,null,.20],
   ['z',4.20,-.05,3.80,0,null,null,.20],
-  ['x',3.80,.30,4.20,0,null,[1.30,3.40,'bay'],.20]
+  ['x',3.80,.30,4.20,0,null,[1.30,3.40,'bay'],.20],
+  ['z',balconyArch.x,6.00,balconyEnd-glazing.capDepth/2,9,9,
+    [balconyArch.z-balconyArch.radius,balconyArch.z+balconyArch.radius,'balconyArch'],balconyArch.depth]
 ];
 export const rails=[
   ['x',utility.top,utility.left,utility.right,8],

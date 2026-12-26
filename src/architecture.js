@@ -1,10 +1,9 @@
-import {zones,walls,rails} from './plan.js';
+import {zones,walls,rails,utility,glazing,wallHeight as H} from './plan.js';
 
 const ivory=0xfffaf0,oak=0xbb8862,walnut=0x77513a,frame=0x4f5a66,stone=0xe8e3d9,metal=0xc3c7c6;
-const H=2.06;
 const finishes={tile:'#f5ede1',oak:'#e8ccaa',stone:'#dacfc3',deck:'#c69f78'};
 
-export function buildShell({part,floor,ao,box,cyl,ball,glass,plant,chair}){
+export function buildShell({part,floor,ao,box,cyl,ball,glass,plant}){
   for(const [id,x0,z0,x1,z1,surface] of zones){
     floor(id,x0,z0,x1,z1,finishes[surface],surface==='oak'||surface==='deck');
   }
@@ -35,6 +34,12 @@ export function buildShell({part,floor,ao,box,cyl,ball,glass,plant,chair}){
     // The dry-zone entrance is open. Its arched return is built in bathroom.js.
     if(type==='bath')return;
     solid(b,end);
+    if(type==='balconyArch'){
+      // Close the small recess between the projecting cap and the pane.
+      const gap=(glazing.capDepth-glazing.pane)/2,top=H-glazing.cap;
+      beam(end+gap/2,(top+glazing.sill)/2,gap,top-glazing.sill,W,ivory);
+      return;
+    }
     if(type==='balconyDoor'){
       // Both balcony passages have only walnut trim and a stone threshold.
       for(const x of [a+.024,b-.024])beam(x,1,.048,2,W+.03,walnut);
@@ -92,9 +97,9 @@ export function buildShell({part,floor,ao,box,cyl,ball,glass,plant,chair}){
     part('rail'+i);
     const beam=run(axis,k),mid=(start+end)/2,len=end-start,panels=Math.ceil(len/1.18);
     // Glazing and posts meet the underside of the wall-height top frame.
-    const cap=.056,capDepth=.064,top=H-cap;
-    beam(mid,.08,len,.16,.105,stone);
-    beam(mid,(top+.155)/2,len,top-.155,.019,glass);
+    const {cap,capDepth,pane,sill}=glazing,top=H-cap;
+    beam(mid,sill/2,len,sill,.105,stone);
+    beam(mid,(top+sill-.005)/2,len,top-sill+.005,pane,glass);
     // The study cap spans exactly between two walls, with no corner overhang.
     if(room===10)beam(mid,H-cap/2,len,cap,capDepth,frame);
     else if(room===9 && axis==='z')beam(mid-capDepth/4,H-cap/2,len-capDepth/2,cap,capDepth,frame);
@@ -119,13 +124,7 @@ export function buildShell({part,floor,ao,box,cyl,ball,glass,plant,chair}){
     plant(-3.88,.39,z,.78+.18*(i%3));
   }
   part('room9');
-  plant(-3.81,.03,6.36,1.81);plant(-.09,0,6.45,1.15);
-  box(-2.95,.015,6.85,1.95,.03,1.39,0xd9c3a0,.014);
-  ao(-2.95,6.89,.56,.56);
-  cyl(-2.95,.28,6.89,.066,.56,frame);
-  cyl(-2.95,.56,6.89,.32,.048,oak);
-  plant(-2.95,.59,6.89,.46);
-  chair(-3.55,6.88,-Math.PI/2,0x85aa9a);chair(-2.34,6.88,Math.PI/2,0x85aa9a);
+  plant(-.09,0,6.45,1.15);
   plant(-.13,0,7.42,1.82);plant(-.6,0,7.54,1.12);
   plant(-.09,0,6.96,.87);
 }
@@ -136,6 +135,10 @@ export function showPart(key,room,sideX,sideZ,detail=false,spot=''){
   const fromHall=room===7&&['干区入口','拱窗'].includes(spot)&&sideX<0;
   if(key==='bathCeiling')return fromHall;
   if(room<0)return true;
+  const archView=room===9&&spot==='拱形双开门';
+  const closetView=room===9&&['货架衣柜','短衣区','长衣区'].includes(spot);
+  if(closetView&&key==='room9')return false;
+  if(archView&&key==='room9'&&sideX>0)return false;
   // Hide the floating ceiling fixture in close-ups of the fittings.
   if(key==='room5'&&room===5&&spot==='冰箱地柜')return false;
   if(key==='room7'&&room===7&&['洗漱台','淋浴区'].includes(spot))return false;
@@ -153,9 +156,17 @@ export function showPart(key,room,sideX,sideZ,detail=false,spot=''){
   const deck=sideZ<0 ? (room===2?10:room===1?9:-1) : -1;
   const includes=id=>id===room||id===deck||((room===0||room===4)&&(id===0||id===4))
     ||(room===8&&sideX<0&&id===5)||(room===5&&sideX>0&&id===8)
-    ||(room===10&&sideZ>0&&id===2)||(room===9&&sideZ>0&&id===1);
+    ||(room===10&&sideZ>0&&id===2)||(room===9&&!closetView&&sideZ>0&&id===1);
+  if(key.startsWith('wardrobe')){
+    if(!includes(9)||(archView&&sideX<0))return false;
+    // Cut away only the opposing rack for the front elevations.
+    if(spot==='短衣区'&&key==='wardrobeSouth')return false;
+    if(spot==='长衣区'&&key==='wardrobeNorth')return false;
+    return true;
+  }
   if(key.startsWith('wall')){
     const [axis,,,,neg,pos,opening]=walls[Number(key.slice(4))];
+    if(opening?.[2]==='balconyArch')return includes(9)&&!closetView;
     if(fromHall && (opening?.[2]==='bath'||neg===7||pos===7))return true;
     if(hallView && axis==='x'&&(neg===7||pos===7))return true;
     // The open bedroom door projects into the camera's path across the hall.
@@ -164,7 +175,16 @@ export function showPart(key,room,sideX,sideZ,detail=false,spot=''){
     if(pos===neg)return includes(pos)&&side>=0;
     return (includes(neg)&&side<=0)||(includes(pos)&&side>=0);
   }
-  if(key.startsWith('rail'))return includes(rails[Number(key.slice(4))][4]);
+  // Cut away the foreground glass and furnishings only for the laundry close-ups.
+  const laundryDetail=room===8&&detail;
+  if(key==='utilityPlants'||key==='utilityRack')return includes(8)&&!laundryDetail;
+  if(key.startsWith('rail')){
+    const [axis,k,,,id]=rails[Number(key.slice(4))];
+    if(id===9&&archView&&axis==='z'&&k*sideX>0)return false;
+    if(id===9&&closetView&&(axis==='x'?sideZ>0:k*sideX>0))return false;
+    if(laundryDetail&&id===8&&axis==='x'&&sideZ>0&&k===utility.bottom)return false;
+    return includes(id);
+  }
   if(key==='outside')return false;
   if(room===4&&detail&&['diningSet','ceiling4','sofa'].includes(key))return false;
   if(key.startsWith('ac'))return includes(Number(key.slice(2)))&&sideX<=0;

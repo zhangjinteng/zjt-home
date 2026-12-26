@@ -1,5 +1,5 @@
 // Room centres and device positions in the coordinate system of plan.js.
-import {dining,utility} from './plan.js';
+import {dining,laundry,utility} from './plan.js';
 export const rooms=[
  ['客厅','Sofa',2.07,1.96,28,19],
  ['主卧','BedDouble',-1.25,4.36,26.5,26],
@@ -32,8 +32,8 @@ export const appliances=[
  ['餐厅净化器',4,'Wind',1.84,-2.05,.71,true],['厨房油烟机',5,'Wind',-.49,-5.53,1.60,false],
  ['玄关夜灯',6,'Moon',.875,-5.584,.25,false],['智能晾衣架',8,'Shirt',utility.x,-4.18,1.80,false],
  ['浴霸',7,'Fan',3.68,-3.42,1.977,false],['排风扇',7,'Fan',2.945,-2.58,1.81,false],
- ['洗衣机',8,'Waves',utility.x,-5.47,.55,false]
+ ['洗衣机',8,'Waves',laundry.x+(laundry.width-laundry.bayWidth)/2-.01,laundry.z+laundry.depth/2-.024,.775,false]
 ].map(([name,room,icon,x,z,y,on],id)=>({id,name,room,icon,x,z,y,on}));
 export const acs=[[1,.06,4.11],[2,-1.09,.79]].map(([room,x,z])=>({room,x,z,y:1.81,on:false,temp:26,mode:'制冷',fan:'自动'}));
 export const acByRoom=Object.fromEntries(acs.map(a=>[a.room,a]));
-export const state={room:-1,tab:'概览',view:'等轴',pan:false,tags:true,panel:true,mode:'实时',scene:'',spot:'全景',studyChair:true,bathOpen:false,vac:'清扫中',armed:false,central:false};
+export const state={room:-1,tab:'概览',view:'等轴',pan:false,tags:true,panel:true,mode:'实时',scene:'',spot:'全景',studyChair:true,bathOpen:false,archOpen:false,vac:'清扫中',armed:false,central:false};

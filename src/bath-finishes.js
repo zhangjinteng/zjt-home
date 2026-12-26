@@ -24,9 +24,9 @@ function image(w,h,paint) {
   return map;
 }
 
-export function privacyGlass(warm) {
+export function privacyGlass(warm,density=1) {
   const map=image(256,512,(u,v)=>{
-    const x=u*36, y=v*72;
+    const x=u*36*density, y=v*72*density;
     const a=field(x,y),b=field(x*1.78+74,y*1.78);
     const ripple=.76*a+.24*b-.5;
     const glint=field(x+.28,y-.24)-a;

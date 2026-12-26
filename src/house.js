@@ -8,6 +8,8 @@ import {furnishLounge} from './lounge.js';
 import {furnishSideboard} from './sideboard.js';
 import {furnishService} from './service.js';
 import {furnishDryZone} from './bathroom.js';
+import {buildBalconyArch} from './balcony-arch.js';
+import {furnishWardrobes} from './wardrobes.js';
 import {furnishBedrooms} from './bedrooms.js';
 
 const cream=0xfff8ed,white=0xfffdfb,oak=0xb77c4d,wood=0x774830,dark=0x322933,black=0x202431,brass=0xb9945e;
@@ -163,6 +165,8 @@ export function createHouse(scene){
  }
  const tools={part,add,floor,panel,ao,box,ball,cyl,plant,painting,cabinet,book,pendant,chair,lampMat,shine,tex,canvas,effects,glass,movable};
  buildShell(tools);
+ const archDoor=buildBalconyArch(tools);
+ furnishWardrobes(tools);
  furnishLounge(tools);
  const sideboard=furnishSideboard(tools);
  furnishBedrooms(tools);
@@ -223,5 +227,5 @@ export function createHouse(scene){
  function cut(room,close,sideX=0,sideZ=0,detail=false,spot=''){
    for(const [key,g] of groups)g.visible=showPart(key,close?room:-1,sideX,sideZ,detail,spot);
  }
- update();return {home,update,cut,fixtures,sideboard,bathDoor,visible:key=>groups.get(key)?.visible!==false};
+ update();return {home,update,cut,fixtures,sideboard,bathDoor,archDoor,visible:key=>groups.get(key)?.visible!==false};
 }
