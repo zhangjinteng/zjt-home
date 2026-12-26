@@ -2,10 +2,11 @@ set -eu
 cd /www/wwwroot/home.irun.top
 test "$(id -un)" = www
 api=https://api.github.com/repos/zhangjinteng/zjt-home/contents
+poll=$(date +%s)
 fetch() {
   curl -fsS --connect-timeout 8 --max-time 40 --max-filesize "$2" \
     -H "Accept: application/vnd.github.raw+json" -H "Cache-Control: no-cache" \
-    "$api/$1?ref=home-live"
+    "$api/$1?ref=home-live&poll=$poll"
 }
 checksum() {
   sha256sum "$1" | cut -d " " -f 1
@@ -14,6 +15,7 @@ expected=$(fetch index.sha256 256)
 echo "$expected" | grep -Eq "^[0-9a-f]{64}$"
 test "${#expected}" -eq 64
 if test -f index.html && test "$(checksum index.html)" = "$expected"; then
+  echo "Up to date: $expected"
   exit 0
 fi
 tmp=$(mktemp ./.home-XXXXXXXXXX)
