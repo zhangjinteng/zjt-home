@@ -2,8 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PerspectiveCamera, OrthographicCamera } from 'three';
 import { wholePose, topScale, dimensions } from '../src/dimensions.js';
-import { rooms } from '../src/data.js';
+import { rooms, state } from '../src/data.js';
 import { layoutLabels, projectFurniture, roomAnchor } from '../src/label-layout.js';
+
+test('room and device labels start hidden',()=>{
+  assert.equal(state.tags,false);
+});
 
 function overlap(a,b) {
   return Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left)) *

@@ -36,4 +36,4 @@ export const appliances=[
 ].map(([name,room,icon,x,z,y,on],id)=>({id,name,room,icon,x,z,y,on}));
 export const acs=[[1,.06,4.11],[2,-1.09,.79]].map(([room,x,z])=>({room,x,z,y:1.81,on:false,temp:26,mode:'制冷',fan:'自动'}));
 export const acByRoom=Object.fromEntries(acs.map(a=>[a.room,a]));
-export const state={room:-1,tab:'概览',view:'等轴',pan:false,tags:true,panel:true,mode:'实时',scene:'',spot:'全景',studyChair:true,bathOpen:false,archOpen:false,vac:'清扫中',armed:false,central:false};
+export const state={room:-1,tab:'概览',view:'等轴',pan:false,tags:false,panel:true,mode:'实时',scene:'',spot:'全景',studyChair:true,bathOpen:false,archOpen:false,vac:'清扫中',armed:false,central:false};
