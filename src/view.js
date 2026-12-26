@@ -200,6 +200,7 @@ export function makeView(el,choose,act){
    const hit=ray.intersectObject(model.home,true).find(i=>i.object.userData.room!=null);
    if(hit&&s.room===-1)choose(hit.object.userData.room)
  }
+ const offset=new T.Vector3();
  const span=()=>{const [a,b]=[...pts.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
  canvas.onpointerdown=e=>{
    canvas.setPointerCapture(e.pointerId);pts.set(e.pointerId,e);
@@ -211,9 +212,11 @@ export function makeView(el,choose,act){
    if(!drag.moved&&Math.hypot(dx,dy)<3)return;
    tween=null;drag={x:e.x,y:e.y,moved:true};
    if(pts.size===2){let n=span();pose[5]=clamp(pose[5]*lastDist/(n||1),2,zoomLimit);lastDist=n}
-   else if(e.buttons===2||e.shiftKey){
-    let k=pose[5]*.64/h;
-    pose[0]-=k*(dx*Math.cos(pose[3])+dy*Math.sin(pose[3]));pose[2]-=k*(dy*Math.cos(pose[3])-dx*Math.sin(pose[3]));
+   else if(s.pan||e.buttons===2||e.shiftKey){
+    // Translate in the screen plane at the target depth, even in low-angle close-ups.
+    const unitsPerPixel=2*pose[5]*Math.tan(17*rad)/h;
+    offset.set(-dx,dy,0).applyQuaternion(camera.quaternion).multiplyScalar(unitsPerPixel);
+    pose[0]+=offset.x;pose[1]+=offset.y;pose[2]+=offset.z;
    }else{pose[3]-=dx*.006;pose[4]=clamp(pose[4]+dy*.006,.16,1.5704)}
    schedule()
  };

@@ -1,8 +1,8 @@
-import {createElement,House,Sofa,BedDouble,Monitor,Grid2x2,Utensils,CookingPot,DoorOpen,Bath,Sun,Sprout,Lightbulb,Snowflake,Bot,ShieldCheck,ChevronRight,PanelRight,Scan,Tags,Wifi,Zap,Tv,Speaker,Waves,Droplets,Fan,Wind,Moon,Shirt,Video,Camera,X,RotateCcw,Power,ArrowLeft,Play,Pause,BatteryCharging,Check,CloudSun,Maximize2} from 'lucide';
+import {createElement,House,Sofa,BedDouble,Monitor,Grid2x2,Utensils,CookingPot,DoorOpen,Bath,Sun,Sprout,Lightbulb,Snowflake,Bot,ShieldCheck,ChevronRight,PanelRight,Scan,Tags,Wifi,Zap,Tv,Speaker,Waves,Droplets,Fan,Wind,Moon,Shirt,Video,Camera,X,RotateCcw,Power,ArrowLeft,Play,Pause,BatteryCharging,Check,CloudSun,Maximize2,Rotate3D,Move} from 'lucide';
 import {rooms,lights,lamps,acs,acByRoom,byRoom,state as s,appliances} from './data.js';
 import {brightness,lightSummary,setBrightness,setAllLights,toggleLight} from './lighting.js';
 import {makeView,views} from './view.js';
-const icons={House,Sofa,BedDouble,Monitor,Grid2x2,Utensils,CookingPot,DoorOpen,Bath,Sun,Sprout,Lightbulb,Snowflake,Bot,ShieldCheck,ChevronRight,PanelRight,Scan,Tags,Wifi,Zap,Tv,Speaker,Waves,Droplets,Fan,Wind,Moon,Shirt,Video,Camera,X,RotateCcw,Power,ArrowLeft,Play,Pause,BatteryCharging,Check,CloudSun,Maximize2};
+const icons={House,Sofa,BedDouble,Monitor,Grid2x2,Utensils,CookingPot,DoorOpen,Bath,Sun,Sprout,Lightbulb,Snowflake,Bot,ShieldCheck,ChevronRight,PanelRight,Scan,Tags,Wifi,Zap,Tv,Speaker,Waves,Droplets,Fan,Wind,Moon,Shirt,Video,Camera,X,RotateCcw,Power,ArrowLeft,Play,Pause,BatteryCharging,Check,CloudSun,Maximize2,Rotate3D,Move};
 const $=s=>document.querySelector(s),ico=k=>createElement(icons[k]).outerHTML;
 const icon=n=>'<span class="ic">'+ico(n)+'</span>';
 const btn=(name,op,cls='',title='')=>'<button type="button" class="'+cls+'" data-do="'+op+'" '+(title?'title="'+title+'" aria-label="'+title+'"':'')+'>'+name+'</button>';
@@ -40,6 +40,15 @@ function allTabs(){
  if(!local.length)local.push('概览');
  return [...local,'清洁','安防'];
 }
+function syncDragMode(){
+ const button=$('.tools [data-do="dragMode"]');
+ const [mode,next]=s.pan?['平移','旋转']:['旋转','平移'];
+ button.innerHTML=ico(s.pan?'Move':'Rotate3D')+mode;
+ button.title='点击切换为'+next;
+ button.setAttribute('aria-label',mode+'，'+button.title);
+ button.classList.toggle('active',s.pan);
+ display.classList.toggle('pan',s.pan);
+}
 function chrome(){
  const curr=env(s.room),list=lamps(s.room);
  $('#brand').innerHTML='<span>'+ico('House')+'</span>我的家<small>8.4 × 11.8 m</small>';
@@ -48,7 +57,9 @@ function chrome(){
  if(active)nav.scrollLeft=active.offsetLeft-nav.firstElementChild.offsetLeft+(active.offsetWidth-nav.clientWidth)/2;
  $('#summary').innerHTML=btn('灯光 <b>'+countLights(lights)+'</b>','global:灯光')+btn('空调 <b>'+acs.filter(a=>a.on).length+'/'+acs.length+'</b>','global:空调')+btn('设备 <b>85 项</b>','global:概览');
  $('.title').innerHTML='<h1>'+curr.name+'</h1><div class="badge">'+air(curr)+' <span class="good">优</span></div>';
- $('.tools').innerHTML=btn(ico(s.room<0?'House':'ArrowLeft')+(s.room<0?'全屋':'返回全屋'),'room:-1')+div+options(['等轴','低角','俯视'],'view',s.view)+div+btn(ico('Tags')+'标签','tags',s.tags?'active':'')+btn(ico('PanelRight')+'面板','panel')+btn(ico('Scan')+(s.central?'退出':'中控'),'central');
+ $('.tools').innerHTML=btn(ico(s.room<0?'House':'ArrowLeft')+(s.room<0?'全屋':'返回全屋'),'room:-1')+div+options(['等轴','低角','俯视'],'view',s.view)+div+
+  btn('','dragMode')+div+btn(ico('Tags')+'标签','tags',s.tags?'active':'')+btn(ico('PanelRight')+'面板','panel')+btn(ico('Scan')+(s.central?'退出':'中控'),'central');
+ syncDragMode();
  const lightHint=list.length?ico('Lightbulb')+countLights(list)+' 盏灯开启':'暂无独立灯光';
  $('.hint').innerHTML=s.spot==='餐边柜'?'点击柜门或抽屉开合':lightHint+(s.room>=0?' · 双击空白返回':'');
  $('footer').innerHTML='<small>光照</small>'+options(skies,'sky',s.mode)+div+'<small>场景</small>'+options(['观影','晚安','全关','回家','离家'],'scene',s.scene,'scene')+masterLights();
@@ -173,6 +184,7 @@ function act(op,n,arg){
  case 'reset':s.spot='全景';s.view='等轴';view?.fly();break;
  case 'panel':if(s.central){s.central=false;s.panel=true}else s.panel=!s.panel;break;
  case 'central':s.central=!s.central;break;
+ case 'dragMode':s.pan=!s.pan;return syncDragMode();
  case 'tags':s.tags=!s.tags;break;
  case 'sky':s.mode=n;break;
  case 'scene':scene(n);break;
@@ -201,7 +213,7 @@ function act(op,n,arg){
  case 'energy':month=0;return energyCenter();
  case 'close':return modal.close();
  case 'camera':if(!view)return toast('模拟画面需要启用 WebGL 2');return dialog('安防监控　/　虚拟摄像机','餐厅摄像机','<div class="camera"><img alt="餐厅模型视角" src="'+view.roomCamera()+'"><span>模拟画面 · '+new Date().toLocaleTimeString()+'</span></div>'+btn('刷新画面','camera','action big'));
- case 'about':return dialog('我的家　/　3D 智能看板','本地演示','<p>户型按原图 8.4 米 × 11.8 米的标注轴线绘制，主卧阳台进深按图估算。打开全屋俯视可核对尺寸。墙高、家具和设备为示意。设备、环境、能耗与安防均为模拟数据，仅在当前页面生效，刷新后恢复默认。未连接米家或 Home Assistant。</p><p>拖动旋转 · 滚轮或双指缩放 · 按住 Shift 拖动平移。点击房间看近景，双击画布返回全屋。点击指南针复位，按 Esc 退出中控。</p>');
+ case 'about':return dialog('我的家　/　3D 智能看板','本地演示','<p>户型按原图 8.4 米 × 11.8 米的标注轴线绘制，主卧阳台进深按图估算。打开全屋俯视可核对尺寸。墙高、家具和设备为示意。设备、环境、能耗与安防均为模拟数据，仅在当前页面生效，刷新后恢复默认。未连接米家或 Home Assistant。</p><p>工具栏显示当前拖动模式，点击「旋转」或「平移」即可切换。单指或鼠标左键拖动画面，双指或滚轮缩放。右键拖动或按住 Shift 用左键拖动可随时平移。点击房间看近景，双击画布返回全屋。点击指南针复位，按 Esc 退出中控。</p>');
  default:return;
  }
  render(reset)
