@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import { createHouse } from '../src/house.js';
 import { walls } from '../src/plan.js';
-import { lights } from '../src/data.js';
+import { lights, state } from '../src/data.js';
 
 // Keep Three.js geometry and transforms real. Only texture painting needs a DOM shim.
 function makeHouse(){
@@ -37,14 +37,24 @@ test('from the hall the arch and vanity are to the right of the entrance',()=>{
   assert.ok(arch.max.x<cabinet.min.x && cabinet.max.x<door.position.x);
 });
 
+test('the wet-zone door is open from the first frame and stays open across views',()=>{
+  assert.equal(state.bathOpen,true);
+  assert.equal(door.rotation.y,Math.PI/2);
+  for(const room of [-1,1,2,7]){
+    model.cut(room,room>=0);
+    assert.equal(model.bathDoor.step(state.bathOpen,.05),false);
+    assert.equal(door.rotation.y,Math.PI/2);
+  }
+});
+
 test('the wet-zone door pivots 90 degrees clear of the vanity, toilet and shower tray',()=>{
   const meshes=[];
   model.home.traverse(c=>{if(c.isMesh)meshes.push(c)});
-  const closed=door.position.clone();
-  for(const open of [false,true,false]){
+  const hinge=door.position.clone();
+  for(const open of [false,true]){
     for(let frame=0;frame<20;frame++){
       model.bathDoor.step(open,.05);
-      assert.ok(door.position.equals(closed),'hinge stays fixed');
+      assert.ok(door.position.equals(hinge),'hinge stays fixed');
       const panel=new T.Box3().setFromObject(door,true);
       assert.ok(!panel.intersectsBox(cabinet),'door must clear vanity');
       assert.ok(panel.min.z>-4.29 && panel.max.z<-3.385,'door clears wall, latch jamb and WC');

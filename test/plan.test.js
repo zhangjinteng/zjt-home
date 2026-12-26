@@ -73,6 +73,32 @@ test('doors and living bay face the right way in close-up',()=>{
   }
 });
 
+test('study and main bedroom doors stand open inside the rooms, clear of the hall',()=>{
+  const noop=()=>{}, parts=[];
+  let key;
+  buildShell({
+    part:name=>{key=name}, floor:noop, ao:noop, plant:noop, glass:{}, cyl:noop, ball:noop,
+    box(x,y,z,w,h,d){parts.push({key,x,y,z,w,h,d})}
+  });
+  for(const room of [1,2]){
+    const i=walls.findIndex(w=>w.slice(4,6).includes(room)&&w.slice(4,6).includes(0));
+    const [axis,k,,,,,[a,b,type],thickness]=walls[i];
+    assert.equal(type,'roomDoor');
+    const leaves=parts.filter(p=>p.key==='wall'+i && p.h>1.9 && (axis==='x'?p.d:p.w)>.8);
+    assert.equal(leaves.length,1);
+    const {x,y,z,w,h,d}=leaves[0];
+    assert.ok(y-h/2>.018 && y+h/2<1.994,'clear the sill and header');
+    assert.ok(Math.abs((axis==='x'?d:w)-(b-a))<.07,'leaf fits the opening');
+    if(room===1){
+      assert.ok(z-d/2>k+thickness/2 && z+d/2<acs.find(ac=>ac.room===1).z-.954/2);
+      assert.ok(x-w/2>b-.10 && x+w/2<b,'main bedroom door rests along the east wall');
+    }else{
+      assert.ok(x+w/2<k-thickness/2 && x-w/2>-2,'study door clears the planter');
+      assert.ok(z-d/2>b-.10 && z+d/2<b,'study door rests along the south wall');
+    }
+  }
+});
+
 test('the kitchen passage retains its oak frame and threshold without a leaf or handle',()=>{
   for(const [room,side,beyond] of [[5,1,8],[8,-1,5]]){
     for(const key of ['floor'+beyond,'room'+beyond]){

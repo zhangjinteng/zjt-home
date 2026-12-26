@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {walls} from './plan.js';
-import {lights} from './data.js';
+import {lights,state} from './data.js';
 import {brightness} from './lighting.js';
 import {privacyGlass,walnutFinish,relief,shapedGlass} from './bath-finishes.js';
 import {placeFlowers} from './bath-flowers.js';
@@ -137,7 +137,9 @@ function partition({part,box,cyl,add,movable}){
       cyl(x+.026*side,.867,latchZ,.02,.012,brass,.02,0,pi/2);
     }
   });
-  let progress=0;
+  // Match the panel before the first frame, without a startup swing.
+  let progress=state.bathOpen?1:0;
+  door.rotation.y=pi/2*progress;
   return {
     step(open,seconds){
       const target=open?1:0;

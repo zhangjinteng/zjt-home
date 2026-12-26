@@ -73,9 +73,27 @@ export function buildShell({part,floor,ao,box,cyl,ball,glass,plant}){
     const entry=type==='entry';
     for(const p of [a,b])beam(p,.997,.045,1.994,W+.045,entry?walnut:oak);
     beam(mid,.009,span,.018,W+.03,0xbaad9b);
-    if(type==='utility'){
-      // Kitchen to utility balcony: join the existing oak jambs without a door leaf.
+    if(type==='utility'||type==='roomDoor'){
       beam(mid,1.994+.045/2,span+.045,.045,W+.045,oak);
+      if(type==='utility')return;
+      // Hinge at the far jamb and turn 90° into the room, away from the hall (0).
+      const inward=neg===0?1:-1, hinge=k+inward*(W+.045)/2;
+      const length=span-.055,center=hinge+inward*(.003+length/2),edge=b-.05;
+      const leaf=run(axis==='x'?'z':'x',edge);
+      const brass=0xbe9051;
+      leaf(center,1.004,length,1.956,.042,0xe8cfb7,0,.004);
+      for(const y of [.25,1.01,1.77]){
+        const pin=edge+.024;
+        cyl(axis==='x'?pin:hinge,y,axis==='x'?hinge:pin,.008,.1,brass);
+      }
+      const latch=center+inward*(length/2-.076);
+      for(const face of [-1,1]){
+        leaf(center,1.004,length-.20,1.70,.006,0xc69c78,face*.023,.002);
+        leaf(center,1.004,length-.22,1.68,.006,0xeed9c3,face*.026,.002);
+        leaf(latch,.968,.046,.116,.009,walnut,face*.025,.004);
+        leaf(latch,.992,.022,.022,.039,brass,face*.047);
+        leaf(latch-inward*.05,.992,.131,.021,.02,brass,face*.065,.006);
+      }
       return;
     }
     if(type==='open')return;
