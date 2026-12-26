@@ -161,6 +161,8 @@ export function showPart(key,room,sideX,sideZ,detail=false,spot=''){
   if(key==='room5'&&room===5&&spot==='冰箱地柜')return false;
   if(key==='room7'&&room===7&&['洗漱台','淋浴区'].includes(spot))return false;
   const hallView=room===6&&sideX<0;
+  // The kitchen and utility balcony doorways line up when viewed from the entry.
+  const kitchenFromEntry=room===6&&sideX>0;
   if(key==='bathWet'||key==='bathHeater'||key==='bathFan'){
     // In the shower close-up the near wall is cut away with its fan.
     if(room===7&&spot==='淋浴区')return key==='bathWet'||(key==='bathFan'&&sideZ<=0);
@@ -173,6 +175,7 @@ export function showPart(key,room,sideX,sideZ,detail=false,spot=''){
   // Looking through a doorway reveals only the space on its other side.
   const deck=sideZ<0 ? (room===2?10:room===1?9:-1) : -1;
   const includes=id=>id===room||id===deck||((room===0||room===4)&&(id===0||id===4))
+    ||(kitchenFromEntry&&(id===5||id===8))
     ||(room===8&&sideX<0&&id===5)||(room===5&&sideX>0&&id===8)
     ||(room===10&&sideZ>0&&id===2)||(room===9&&!closetView&&sideZ>0&&id===1);
   if(key.startsWith('wardrobe')){
@@ -187,6 +190,7 @@ export function showPart(key,room,sideX,sideZ,detail=false,spot=''){
     if(opening?.[2]==='balconyArch')return includes(9)&&!closetView;
     if(fromHall && (opening?.[2]==='bath'||neg===7||pos===7))return true;
     if(hallView && axis==='x'&&(neg===7||pos===7))return true;
+    if(kitchenFromEntry&&axis==='x'&&(neg===5||pos===5))return true;
     // The open bedroom door projects into the camera's path across the hall.
     if(room===4&&detail&&opening?.[2]==='bedroom')return false;
     const side=axis==='x'?sideZ:sideX;
@@ -212,7 +216,7 @@ export function showPart(key,room,sideX,sideZ,detail=false,spot=''){
   if(key==='aquarium')return includes(0)&&spot!=='电视墙';
   if(key==='sofa')return includes(0)&&sideX<=0;
   if(key==='kitchenRun')return includes(5)&&!(room===5&&detail&&sideZ<0);
-  if(key==='fridge')return includes(5)&&sideZ<=0;
+  if(key==='fridge')return includes(5)&&(sideZ<=0||kitchenFromEntry);
   const match=key.match(/^(?:room|floor)(\d+)$/);
   return match?includes(Number(match[1])):true;
 }
