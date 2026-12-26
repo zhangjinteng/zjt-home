@@ -32,16 +32,16 @@ time small{margin-top:.19rem;font-size:.78rem}
 main{display:flex;gap:var(--g);min-height:0;flex:1}
 #workspace{display:flex;flex-direction:column;gap:calc(var(--g)*.71);min-width:0;flex:1}
 #stage,aside,footer,dialog{border:var(--line);box-shadow:inset 0 1px 1px #d0e6ff12,0 10px 32px #0002;border-radius:1.53rem;overflow:hidden}
-#stage{position:relative;isolation:isolate;flex:1;background:radial-gradient(ellipse at 48% 46%,#8a98a9,#526983 63%,#273e5a 90%,#1b3049);transition:background .4s}
-#stage[data-sky="清晨"]{background:radial-gradient(ellipse at 33% 36%,#b4b6c5,#677d99 60%,#263a56)}
-#stage[data-sky="白天"]{background:radial-gradient(ellipse at 40% 30%,#becedd,#819eb5 60%,#41566f)}
-#stage[data-sky="黄昏"]{background:radial-gradient(ellipse at 78% 15%,#d99e73,#81677b 55%,#283351)}
-#stage[data-sky="夜晚"]{background:radial-gradient(ellipse at 50% 42%,#536884,#192e4e 70%,#09162f)}
+#stage{position:relative;isolation:isolate;flex:1;background:radial-gradient(ellipse at 50% 42%,#536884,#192e4e 70%,#09162f)}
+#stage:before{content:'';position:absolute;inset:0;pointer-events:none;opacity:var(--twilight);
+ --horizon:radial-gradient(ellipse at 33% 36%,#b4b6c5,#677d99 60%,#263a56);
+ background:radial-gradient(ellipse at 40% 30%,rgb(190 206 221 / var(--daylight)),rgb(129 158 181 / var(--daylight)) 60%,rgb(65 86 111 / var(--daylight))),var(--horizon)}
+#stage[data-phase="黄昏"]:before{--horizon:radial-gradient(ellipse at 78% 15%,#d99e73,#81677b 55%,#283351)}
 #stage:after{position:absolute;inset:0;content:'';box-shadow:inset 0 0 65px #03091a4f;pointer-events:none;z-index:1}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 canvas:active{cursor:grabbing}
 #stage.pan canvas{cursor:move}
-.title,.tools,.hint,.compass,output{position:absolute;z-index:2}
+.title,.tools,.hints,.compass,output{position:absolute;z-index:2}
 .title{left:1.65rem;top:1.4rem;gap:.82rem;text-shadow:0 3px 12px #0511258c;pointer-events:none}
 h1,h2,h3,p{margin:0}
 h1,h2{font-family:"Songti SC","STSong","Noto Serif SC",serif;font-size:1.95rem;line-height:1.18;letter-spacing:.035em}
@@ -52,11 +52,18 @@ h1,h2{font-family:"Songti SC","STSong","Noto Serif SC",serif;font-size:1.95rem;l
 .tools button{font-size:.83rem;min-height:2rem;padding:0 .72rem}
 .tools [data-do="dragMode"].active{background:linear-gradient(145deg,#438cec,#205cd0);box-shadow:inset 0 0 0 1px #a9d5ff75,0 2px 9px #1264e659}
 .divider{width:1px;background:#bbd6ff28;height:1.27rem;margin:0 .27rem;flex:none}
-.hint{left:1.55rem;bottom:1.33rem;height:1.92rem;pointer-events:none}
+.hints{left:1.55rem;bottom:1.33rem;display:flex;align-items:start;gap:.45rem;pointer-events:none}
+.hint{height:1.92rem;white-space:nowrap}
+#solar{font-variant-numeric:tabular-nums}
+#solar svg{color:var(--accent)}
+#stage[data-phase="夜晚"] #solar svg{color:#adcaff}
+@media(max-width:800px){.hints{left:.72rem;bottom:.8rem;flex-direction:column-reverse;gap:.25rem}}
 .compass{right:1.34rem;bottom:1.23rem;width:4.04rem;height:4.04rem;border-radius:50%;background:radial-gradient(#204677d6,#081a3dde);box-shadow:0 4px 18px #0003;border:1px solid #9bbbeb45;color:#b6d8ff}
 .compass b{position:absolute;inset:0;padding:.12rem;font-size:.69rem}
 .compass b:nth-child(2){transform:rotate(90deg)}.compass b:nth-child(3){transform:rotate(180deg)}.compass b:nth-child(4){transform:rotate(270deg)}
 .compass em{width:.72rem;height:2rem;background:linear-gradient(#79ceff 50%,#9dbcea77 50%);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.compass i{position:absolute;inset:0;pointer-events:none}
+.compass i:before{content:'';position:absolute;top:0;left:50%;transform:translate(-50%,-50%);width:.47rem;height:.47rem;border-radius:50%;background:#ffdc8c;box-shadow:0 0 .55rem #ffad3d,0 0 0 1px #ffbc4c}
 .labels{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
 .labels:not(.flying){animation:show-labels .16s ease-out}
 .labels.flying{opacity:0}

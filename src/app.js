@@ -3,6 +3,8 @@ import {rooms,lights,lamps,acs,acByRoom,byRoom,state as s,appliances} from './da
 import {brightness,lightSummary,setBrightness,setAllLights,toggleLight} from './lighting.js';
 import {makeView,views,wardrobeViews} from './view.js';
 import {wardrobe,wardrobeRacks} from './plan.js';
+import {chinaClock,solarState} from './solar.js';
+import {MathUtils} from 'three';
 const icons={House,Sofa,BedDouble,Monitor,Grid2x2,Utensils,CookingPot,DoorOpen,Bath,Sun,Sprout,Lightbulb,Snowflake,Bot,ShieldCheck,ChevronRight,PanelRight,Scan,Tags,Wifi,Zap,Tv,Speaker,Waves,Droplets,Fan,Wind,Moon,Shirt,Video,Camera,X,RotateCcw,Power,ArrowLeft,Play,Pause,BatteryCharging,Check,CloudSun,Maximize2,Rotate3D,Move};
 const $=s=>document.querySelector(s),ico=k=>createElement(icons[k]).outerHTML;
 const icon=n=>'<span class="ic">'+ico(n)+'</span>';
@@ -30,8 +32,33 @@ let view,lastToast,month=0;
 const display=$('#stage'),cont=$('#contents'),modal=$('dialog');
 function clearToast(){clearTimeout(lastToast);const message=$('output');message.classList.remove('show');message.textContent=''}
 function toast(t){clearTimeout(lastToast);$('output').textContent=t;$('output').classList.add('show');lastToast=setTimeout(clearToast,2300)}
-function now(){const n=new Date();$('time').innerHTML=n.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false})+'<small>'+(n.getMonth()+1)+'月'+n.getDate()+'日　周'+'日一二三四五六'[n.getDay()]+'</small>'}
-now();setInterval(()=>{now();if(s.mode==='实时')view?.redraw()},30000);
+let sky;
+function syncTime(){
+ const now=Date.now(),n=chinaClock(now);
+ $('time').innerHTML=n.time+'<small>'+n.month+'月'+n.date+'日　周'+'日一二三四五六'[n.weekday]+'</small>';
+ sky=solarState(now,s.mode);
+ const {ms,phase,azimuth,elevation,nextRise}=sky;
+ display.dataset.phase=phase;
+ display.style.setProperty('--twilight',MathUtils.smoothstep(elevation,-6,5));
+ display.style.setProperty('--daylight',MathUtils.smoothstep(elevation,6,22));
+ const bearing=['北','东北','东','东南','南','西南','西','西北'][Math.round(azimuth/45)%8];
+ const status=nextRise?'日出约 '+chinaClock(nextRise+30000).time:
+   bearing+' '+(Math.round(azimuth)%360)+'° · 高度 '+elevation.toFixed(1)+'°';
+ $('#solar').innerHTML=ico(nextRise?'Moon':'Sun')+s.mode+' '+chinaClock(ms).time+' · '+status;
+ const marker=$('.compass i');
+ marker.hidden=elevation<=0;
+ marker.style.transform='rotate('+azimuth+'deg)';
+}
+function tick(){
+ if(document.hidden)return;
+ const previous=sky;
+ syncTime();
+ if(previous?.ms!==sky.ms)view?.redraw(sky);
+}
+syncTime();
+setInterval(tick,30000);
+document.addEventListener('visibilitychange',tick);
+window.addEventListener('pageshow',e=>{if(e.persisted)tick()});
 function allTabs(){
  if(s.room<0)return tabs;
  const local=[];
@@ -140,7 +167,7 @@ function render(reset=false){
  if(!allTabs().includes(s.tab))s.tab=allTabs()[0];
  chrome();
  cont.innerHTML=roomTools()+({'概览':overview,'灯光':lightPane,'空调':acPane,'家电':appPane,'清洁':cleanPane,'安防':securePane,'网络':network}[s.tab]||overview)()+'<small>全屋 3D 看板　·　本地模拟数据</small>';
- cont.scrollTop=y;view?.update()
+ cont.scrollTop=y;view?.update(sky)
 }
 function choose(id){
  s.room=id;s.spot='全景';s.tab=id<0?'概览':'灯光';s.view='等轴';render(true);view?.fly()
@@ -194,7 +221,7 @@ function act(op,n,arg){
  case 'central':s.central=!s.central;break;
  case 'dragMode':s.pan=!s.pan;return syncDragMode();
  case 'tags':s.tags=!s.tags;break;
- case 'sky':s.mode=n;break;
+ case 'sky':s.mode=n;syncTime();break;
  case 'scene':scene(n);break;
  case 'global':s.room=-1;s.view='等轴';s.spot='全景';s.panel=true;view?.fly();
  case 'tab':if(n===energy){month=0;return energyCenter()}s.tab=n;reset=true;break;
@@ -242,7 +269,7 @@ cont.addEventListener('input',e=>{
   if(s.room>=0)$('#room-lights').innerHTML=roomLightStatus(list);
   $('#room-count'+l.room).textContent=countLights(list)+' 路开启';
  }
- view?.update()
+ view?.update(sky)
 });
 const initialSpot=new URLSearchParams(location.search).get('spot');
 if(initialSpot==='fish'){
@@ -280,4 +307,4 @@ if(initialSpot==='fish'){
 // Start the whole-home view in control mode, keeping room links with their panels.
 s.central=s.room<0;
 render();
-try{view=makeView(display,choose,act);view?.update()}catch(err){console.error(err);$('.labels').innerHTML='<p style="padding:25% 5%;text-align:center">3D 视图加载失败，请启用浏览器 WebGL 2 后刷新。</p>'}
+try{view=makeView(display,choose,act);view?.update(sky)}catch(err){console.error(err);$('.labels').innerHTML='<p style="padding:25% 5%;text-align:center">3D 视图加载失败，请启用浏览器 WebGL 2 后刷新。</p>'}

@@ -97,9 +97,12 @@ export function makeView(el,choose,act){
    const link=document.createElement('i');link.className='tag-link';link.hidden=true;link.setAttribute('aria-hidden','true');
    node.style.visibility='hidden';labels.append(link,node);items.push({v,node,link,group});
  }
- function update(){
+ function syncLighting(sky){
+   if(model.update(sky))renderer.shadowMap.needsUpdate=true;
+ }
+ function update(sky){
    if(s.spot!=='餐边柜')model.sideboard.reset();
-   model.update();measure=true;items=[];labels.replaceChildren();
+   syncLighting(sky);measure=true;items=[];labels.replaceChildren();
    if(s.tags){
     if(s.room<0)for(const room of rooms){
       const {id,name}=room;
@@ -262,7 +265,7 @@ export function makeView(el,choose,act){
  canvas.onwheel=e=>{e.preventDefault();tween=null;pose[5]=clamp(pose[5]*Math.exp(e.deltaY*.001),2,zoomLimit);schedule()};
  canvas.ondblclick=()=>{if(!fittingHit)choose(-1)};
  resize();new ResizeObserver(resize).observe(el);
- return {fly,update,redraw(){model.update();schedule()},reset:()=>fly(),roomCamera(){
+ return {fly,update,redraw(sky){syncLighting(sky);measure=true;schedule()},reset:()=>fly(),roomCamera(){
    const cam=new T.PerspectiveCamera(72,16/9,.03,35);
    cam.position.set(.53,1.96,-2.28);
    cam.lookAt(dining.tableX+.12,.85,dining.z+.20);
