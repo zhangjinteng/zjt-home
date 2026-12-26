@@ -1,4 +1,6 @@
 import {brightness} from './lighting.js';
+import {createDaylight,shadowShell} from './daylight.js';
+import {solarState} from './solar.js';
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -23,13 +25,12 @@ export function createHouse(scene){
    group=groups.get(id);
    return group;
  }
- const uLights=lights.map(l=>new T.Vector4(l.x,l.y,l.z,0)),tint=new T.Color(1,1,1);
+ const uLights=lights.map(l=>new T.Vector4(l.x,l.y,l.z,0));
  const common=new T.MeshLambertMaterial({vertexColors:true});
  common.onBeforeCompile=s=>{
   s.uniforms.sources={value:uLights};
-  s.uniforms.tint={value:tint};
   s.vertexShader='varying vec3 wp;\n'+s.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nwp=(modelMatrix*vec4(transformed,1.0)).xyz;');
-  s.fragmentShader='varying vec3 wp; uniform vec4 sources['+uLights.length+']; uniform vec3 tint;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+  s.fragmentShader='varying vec3 wp; uniform vec4 sources['+uLights.length+'];\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
    vec3 normalW=inverseTransformDirection(normal,viewMatrix);
    vec3 lampIrradiance=vec3(0.);
    for(int i=0;i<${uLights.length};i++){
@@ -39,7 +40,7 @@ export function createHouse(scene){
      float strength=reach*reach*(.3+.7*max(0.,dot(normalW,normalize(ray))))/(.58+dd*.37);
      lampIrradiance+=sources[i].w*strength*(i==10?vec3(1.,.14,.48):vec3(1.,.805,.56));
    }
-   outgoingLight=outgoingLight*tint+diffuseColor.rgb*lampIrradiance;
+   outgoingLight+=diffuseColor.rgb*lampIrradiance;
    vec3 highlights=max(outgoingLight-.72,0.0);
    outgoingLight=outgoingLight-highlights+.28*highlights/(.28+highlights);
    #include <opaque_fragment>`);
@@ -78,7 +79,7 @@ export function createHouse(scene){
   });
   return m;
  }
- // Printed surfaces share the room lighting and time-of-day tint.
+ // Printed surfaces share the room lighting.
  function panel(x,y,z,w,h,ctx,rx=0){
    const m=common.clone();m.onBeforeCompile=common.onBeforeCompile;m.map=tex(ctx);
    const geo=new T.PlaneGeometry(w,h);
@@ -186,9 +187,11 @@ export function createHouse(scene){
   cyl(x,y,z,.078,.048,lampMat(l.id));
   shine(x,y,z,.82,0xffdd9a,()=>brightness(l)/129);
  }
+ const structure=[];
  for(const [g,geos] of batches){
    const mesh=new T.Mesh(mergeGeometries(geos),common);
    mesh.castShadow=!g.name.startsWith('floor')&&g.name!=='pendant3';mesh.receiveShadow=true;
+   if(/^(wall|rail)\d+$/.test(g.name))structure.push(mesh);
    g.add(mesh);geos.forEach(geo=>geo.dispose());
  }
  batches.clear();
@@ -207,24 +210,17 @@ export function createHouse(scene){
    fixtures[id]={anchor,group:mesh.parent.name,corners,distance};
  });
 
- const amb=new T.HemisphereLight(0xfffaff,0xeae3dc,1.64);scene.add(amb);
- const sun=new T.DirectionalLight(0xfff1dd,1.78);sun.position.set(6,15,-7);sun.castShadow=true;
- Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:.5,far:47});
- sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.017;sun.shadow.bias=-.00019;sun.shadow.radius=3;scene.add(sun);
- const base=new T.Mesh(new T.PlaneGeometry(180,180),new T.ShadowMaterial({opacity:.31}));
- base.rotation.x=-pi/2;base.position.y=-.24;base.receiveShadow=true;scene.add(base);
- function update(){
-  const time=state.mode==='实时'?new Date().getHours():null;
-  const m=time===null?state.mode:time<6||time>=19?'夜晚':time<9?'清晨':time<17?'白天':'黄昏';
-  const [a,b,col]=({'清晨':[1.49,1.48,0xfff2f0],'白天':[1.86,2.12,0xffffff],'黄昏':[1.08,1.78,0xffceac],'夜晚':[.72,.69,0xb8c6f8]})[m];
+ scene.add(shadowShell(structure));
+ const daylight=createDaylight(scene);
+ function update(sky=solarState(Date.now(),state.mode)){
   const capacity=lights.filter(l=>!l.offline).length*100;
   const fill=lights.reduce((sum,l)=>sum+brightness(l),0)/(capacity||1);
-  amb.intensity=a+fill*(1.8-a);sun.intensity=b+fill*(1.65-b);
-  tint.set(col).lerp(new T.Color(0xfff7f0),.84*fill);
   lights.forEach((l,i)=>uLights[i].w=.0108*brightness(l));
   effects.forEach(fn=>fn());
+   return daylight.update(sky,fill);
  }
  function cut(room,close,sideX=0,sideZ=0,detail=false,spot=''){
+   daylight.ground.visible=!close;
    for(const [key,g] of groups)g.visible=showPart(key,close?room:-1,sideX,sideZ,detail,spot);
  }
  update();return {home,update,cut,fixtures,sideboard,bathDoor,archDoor,visible:key=>groups.get(key)?.visible!==false};
