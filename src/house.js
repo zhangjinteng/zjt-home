@@ -11,6 +11,7 @@ import {furnishSideboard} from './sideboard.js';
 import {furnishService} from './service.js';
 import {furnishDryZone} from './bathroom.js';
 import {buildBalconyArch} from './balcony-arch.js';
+import {buildKitchenDoor} from './kitchen-door.js';
 import {furnishWardrobes} from './wardrobes.js';
 import {furnishBedrooms} from './bedrooms.js';
 
@@ -166,6 +167,7 @@ export function createHouse(scene){
  }
  const tools={part,add,floor,panel,ao,box,ball,cyl,plant,painting,cabinet,book,pendant,chair,lampMat,shine,tex,canvas,effects,glass,movable};
  buildShell(tools);
+ const kitchenDoor=buildKitchenDoor(tools,state.kitchenOpen);
  const archDoor=buildBalconyArch(tools);
  furnishWardrobes(tools);
  furnishLounge(tools);
@@ -182,7 +184,7 @@ export function createHouse(scene){
  }
  for(const l of lights){
   if([0,1,5,6,10,11,12,13,14,15].includes(l.id))continue;
-  part(l.room===4?'ceiling4':'room'+l.room);
+  part(([4,6,8].includes(l.room)?'ceiling':'room')+l.room);
   const {x,y,z}=l;
   cyl(x,y,z,.078,.048,lampMat(l.id));
   shine(x,y,z,.82,0xffdd9a,()=>brightness(l)/129);
@@ -223,5 +225,5 @@ export function createHouse(scene){
    daylight.ground.visible=!close;
    for(const [key,g] of groups)g.visible=showPart(key,close?room:-1,sideX,sideZ,detail,spot);
  }
- update();return {home,update,cut,fixtures,sideboard,bathDoor,archDoor,visible:key=>groups.get(key)?.visible!==false};
+ update();return {home,update,cut,fixtures,sideboard,bathDoor,archDoor,kitchenDoor,visible:key=>groups.get(key)?.visible!==false};
 }

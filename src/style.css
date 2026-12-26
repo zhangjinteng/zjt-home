@@ -58,6 +58,8 @@ h1,h2{font-family:"Songti SC","STSong","Noto Serif SC",serif;font-size:1.95rem;l
 #solar svg{color:var(--accent)}
 #stage[data-phase="夜晚"] #solar svg{color:#adcaff}
 @media(max-width:800px){.hints{left:.72rem;bottom:.8rem;flex-direction:column-reverse;gap:.25rem}}
+.hint:has(button){padding:0;height:auto}
+.hint button{pointer-events:auto;padding:.58rem .85rem;border-radius:inherit}
 .compass{right:1.34rem;bottom:1.23rem;width:4.04rem;height:4.04rem;border-radius:50%;background:radial-gradient(#204677d6,#081a3dde);box-shadow:0 4px 18px #0003;border:1px solid #9bbbeb45;color:#b6d8ff}
 .compass b{position:absolute;inset:0;padding:.12rem;font-size:.69rem}
 .compass b:nth-child(2){transform:rotate(90deg)}.compass b:nth-child(3){transform:rotate(180deg)}.compass b:nth-child(4){transform:rotate(270deg)}

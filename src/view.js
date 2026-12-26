@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {layoutLabels,projectFurniture,roomAnchor} from './label-layout.js';
 import {createHouse} from './house.js';
+import {kitchenDoorView,kitchenOpening} from './kitchen-door.js';
 import {sideboardView} from './sideboard.js';
 import {brightness,lightSummary} from './lighting.js';
 import {rooms,lamps,acs,state as s,appliances,byRoom} from './data.js';
@@ -27,9 +28,10 @@ export const views=[
  {'电脑桌':[-2.38,1,.1,7,19,3.36],'书架':[-3.93,1,.68,76,25,3.78],'阳台门':[-3.37,1.02,2.7,169,26,4.55]},
  {'整墙柜':[-1.44,1.025,-3.12,-8,10,4.32],'床铺':[-1.72,.67,-2.045,8,37,4.77]},
  {'餐边柜':sideboardView},
- {'灶台':[-.49,1.13,-5.49,22,30,3.1],'水槽':[-2.03,1,-5.49,16,38,3.1],'冰箱地柜':[-1.25,1.01,-3.99,160,12,4.68]},
+ {'灶台':[-.49,1.13,-5.49,22,30,3.1],'水槽':[-2.03,1,-5.49,16,38,3.1],'冰箱地柜':[-1.25,1.01,-3.99,160,12,4.68],
+  '三联动门':[kitchenOpening.x,1,kitchenOpening.z,-84,8,4.76]},
  {'入户门':[1.39,1,-5.18,-77,17,3.95],'鞋柜':[.875,1,-5.69,-19,17,3.86],
-  '望向厨房':[.50,.87,-4.43,72,11,6.40]},
+  '望向厨房':[kitchenOpening.x,1,kitchenOpening.z,83,8,4.76]},
  {'干区入口':[1.49,1.087,-3.32,-93,3,4.07],'拱窗':[1.458,1.38,-2.898,-103,3,2.42],
   '洗漱台':[2.02,1.135,-2.787,178,16,3.89],'淋浴区':[3.38,1.04,-3.62,5,25,4.56]},
  {'洗衣台':[laundry.x,.65,laundry.z,8,16,3.10],
@@ -60,11 +62,12 @@ export function makeView(el,choose,act){
    let [x,y,z,az,alt,d]=views[room]?.[s.spot]||closeups[room];
    if(top){alt=89.97;az=0;d*=1.39;y=.4;z=rooms[room].z}
    if(low){alt=21;d*=1.06}
-   // Leave room for the second row of controls above the arch on narrow screens.
-   if(s.spot==='拱形双开门'&&matchMedia('(max-width:960px)').matches){
+   // Leave room for the second row of controls above the doorway on narrow screens.
+   const doorView=s.spot==='拱形双开门'||kitchenDoorView(s.spot);
+   if(doorView&&matchMedia('(max-width:960px)').matches){
      y=1.22;d=4.85;
    }
-   const minAspect=(wardrobeViews[s.spot]||s.spot==='洗衣台') ? 1.02 : s.spot==='餐边柜' ? .96 : s.spot==='拱形双开门' ? .81 :
+   const minAspect=(wardrobeViews[s.spot]||s.spot==='洗衣台') ? 1.02 : s.spot==='餐边柜' ? .96 : doorView ? .81 :
      (room===7||room===8)&&s.spot!=='全景' ? .86 : 1.25;
    return [x,y,z,az*rad,alt*rad,d*Math.max(1,minAspect/aspect)];
   }
@@ -109,7 +112,7 @@ export function makeView(el,choose,act){
       tag(roomAnchor(room),name,()=>choose(id),lightSummary(lamps(id)).on,id===0);
     }else{
      // Keep device labels off the architectural close-ups.
-     if((s.room===7&&s.spot!=='全景')||wardrobeViews[s.spot]||['阳台通道','阳台门','书房门','整墙柜','冰箱地柜','电视墙','洗衣台','拱形双开门'].includes(s.spot)){schedule();return}
+     if(kitchenDoorView(s.spot)||(s.room===7&&s.spot!=='全景')||wardrobeViews[s.spot]||['阳台通道','阳台门','书房门','整墙柜','冰箱地柜','电视墙','洗衣台','拱形双开门'].includes(s.spot)){schedule();return}
      for(const l of lamps(s.room)){
       if(s.spot==='洗衣机')continue;
       if(s.spot==='餐边柜'&&l.id!==15)continue;
@@ -133,7 +136,8 @@ export function makeView(el,choose,act){
   const dt=Math.min(.055,(now-doorTick)/1000);
   const bathMoving=model.bathDoor.step(s.bathOpen,dt);
   const archMoving=model.archDoor.step(s.archOpen,dt);
-  if(bathMoving||archMoving){
+  const kitchenMoving=model.kitchenDoor.step(s.kitchenOpen,dt);
+  if(bathMoving||archMoving||kitchenMoving){
    renderer.shadowMap.needsUpdate=true;
    schedule();
   }
@@ -213,7 +217,7 @@ export function makeView(el,choose,act){
  let fittingHit=false;
  function pick(e){
    fittingHit=false;
-   if(s.room!==-1&&s.spot!=='餐边柜'&&s.spot!=='拱形双开门')return;
+   if(s.room!==-1&&s.room!==5&&s.room!==6&&s.spot!=='餐边柜'&&s.spot!=='拱形双开门')return;
    const b=canvas.getBoundingClientRect(),ray=new T.Raycaster();
    ray.setFromCamera({x:2*(e.clientX-b.left)/w-1,y:1-2*(e.clientY-b.top)/h},camera);
    if(s.spot==='餐边柜'){
@@ -232,7 +236,12 @@ export function makeView(el,choose,act){
      if(fittingHit)act('archDoor');
      return;
    }
-   const hit=ray.intersectObject(model.home,true).find(i=>i.object.userData.room!=null);
+   const meshes=[];
+   model.home.traverseVisible(obj=>{if(obj.isMesh)meshes.push(obj)});
+   const hits=ray.intersectObjects(meshes,false);
+   fittingHit=model.kitchenDoor.hit(ray.ray,hits[0],kitchenDoorView(s.spot));
+   if(fittingHit)return act('kitchenDoor');
+   const hit=hits.find(i=>i.object.userData.room!=null);
    if(hit&&s.room===-1)choose(hit.object.userData.room)
  }
  const offset=new T.Vector3();

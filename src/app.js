@@ -2,6 +2,7 @@ import {createElement,House,Sofa,BedDouble,Monitor,Grid2x2,Utensils,CookingPot,D
 import {rooms,lights,lamps,acs,acByRoom,byRoom,state as s,appliances} from './data.js';
 import {brightness,lightSummary,setBrightness,setAllLights,toggleLight} from './lighting.js';
 import {makeView,views,wardrobeViews} from './view.js';
+import {kitchenDoorView,kitchenOpening} from './kitchen-door.js';
 import {wardrobe,wardrobeRacks} from './plan.js';
 import {chinaClock,solarState} from './solar.js';
 import {MathUtils} from 'three';
@@ -90,7 +91,10 @@ function chrome(){
   btn('','dragMode')+div+btn(ico('Tags')+'标签','tags',s.tags?'active':'')+btn(ico('PanelRight')+'面板','panel')+btn(ico('Scan')+(s.central?'退出':'中控'),'central');
  syncDragMode();
  const lightHint=list.length?ico('Lightbulb')+countLights(list)+' 盏灯开启':'暂无独立灯光';
- $('.hint').innerHTML=s.spot==='餐边柜'?'点击柜门或抽屉开合':
+ const doorSpot=s.room===5?'三联动门':s.room===6?'望向厨房':'';
+ $('.hint').innerHTML=kitchenDoorView(s.spot)?'三联动门 · 点击门扇或门洞'+(s.kitchenOpen?'关门':'开门'):
+   doorSpot&&s.central?btn(ico('DoorOpen')+'查看推拉门'+chev,'spot:'+doorSpot):
+   s.spot==='餐边柜'?'点击柜门或抽屉开合':
    wardrobeViews[s.spot]?'柜深 '+Math.round(wardrobe.depth*100)+' cm · 通道 '+Math.round(wardrobe.aisle*100)+' cm':
    s.spot==='拱形双开门'?'点击双开门开合':lightHint+(s.room>=0?' · 双击空白返回':'');
  $('footer').innerHTML='<small>光照</small>'+options(skies,'sky',s.mode)+div+'<small>场景</small>'+options(['观影','晚安','全关','回家','离家'],'scene',s.scene,'scene')+masterLights();
@@ -120,9 +124,10 @@ function roomLightStatus(list){
 function roomTools(){
  if(s.room<0)return '';
  const l=lamps(s.room);
- const doorControl=(name,open,op)=>device(name,btn(open?'关门':'开门',op,'action'),open?'已打开':'已关闭');
+ const doorControl=(name,open,op,info='')=>device(name,btn(open?'关门':'开门',op,'action'),info+(open?'已打开':'已关闭'));
  const details=wardrobeViews[s.spot]?device('货架衣柜',wardrobeRacks.length+' 组',
    '俯视图左侧宽 '+Math.round(wardrobeRacks[0].width*100)+' cm，上下各宽 '+Math.round(wardrobeRacks[1].width*100)+' cm'):
+   s.room===5||s.room===6?doorControl('三联动玻璃门',s.kitchenOpen,'kitchenDoor','门洞 '+Math.round(kitchenOpening.width*100)+' cm · '):
    s.room===7?doorControl('湿区平开门',s.bathOpen,'bathDoor'):
    s.room===9?doorControl('拱形双开门',s.archOpen,'archDoor'):'';
  const tv=s.spot==='电视墙'?device('电视',btn(appliances[0].on?'关闭电视':'打开电视','app:0','action')):'';
@@ -213,6 +218,7 @@ function act(op,n,arg){
  case 'room':return choose(i);
  case 'bathDoor':s.bathOpen=!s.bathOpen;break;
  case 'archDoor':s.archOpen=!s.archOpen;break;
+ case 'kitchenDoor':s.kitchenOpen=!s.kitchenOpen;break;
  case 'seat':s.studyChair=!s.studyChair;break;
  case 'spot':s.spot=n;s.view='等轴';view?.fly();break;
  case 'view':s.view=n;s.spot='全景';view?.fly();break;
@@ -289,6 +295,8 @@ if(initialSpot==='fish'){
  Object.assign(s,{room:5,spot:'冰箱地柜',tab:'灯光'});
 }else if(initialSpot==='entry-kitchen'){
  Object.assign(s,{room:6,spot:'望向厨房',tab:'灯光'});
+}else if(initialSpot==='kitchen-entry'){
+ Object.assign(s,{room:5,spot:'三联动门',tab:'灯光'});
 }else if(initialSpot==='utility'){
  Object.assign(s,{room:8,spot:'全景',tab:'灯光'});
 }else if(initialSpot==='laundry'){

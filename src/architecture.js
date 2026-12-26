@@ -1,4 +1,5 @@
 import {zones,walls,rails,utility,glazing,wallHeight as H} from './plan.js';
+import {kitchenDoorView} from './kitchen-door.js';
 
 const ivory=0xfffaf0,oak=0xbb8862,walnut=0x77513a,frame=0x4f5a66,stone=0xe8e3d9,metal=0xc3c7c6;
 const finishes={tile:'#f5ede1',oak:'#e8ccaa',stone:'#dacfc3',deck:'#c69f78'};
@@ -34,6 +35,7 @@ export function buildShell({part,floor,ao,box,cyl,ball,glass,plant}){
     // The dry-zone entrance is open. Its arched return is built in bathroom.js.
     if(type==='bath')return;
     solid(b,end);
+    if(type==='kitchenDoor')return; // The sliding assembly includes its own jambs.
     if(type==='balconyArch'){
       // Close the small recess between the projecting cap and the pane.
       const gap=(glazing.capDepth-glazing.pane)/2,top=H-glazing.cap;
@@ -96,7 +98,6 @@ export function buildShell({part,floor,ao,box,cyl,ball,glass,plant}){
       }
       return;
     }
-    if(type==='open')return;
     if(entry){
       beam(mid,.98,span-.04,1.96,.055,0x704630);
       for(const side of [-1,1]){
@@ -152,17 +153,21 @@ export function buildShell({part,floor,ao,box,cyl,ball,glass,plant}){
 export function showPart(key,room,sideX,sideZ,detail=false,spot=''){
   const fromHall=room===7&&['干区入口','拱窗'].includes(spot)&&sideX<0;
   if(key==='bathCeiling')return fromHall;
+  if(key==='kitchenCeiling')return room===6&&spot==='望向厨房'&&sideX>0;
+  if(key==='entryCeiling')return room===5&&spot==='三联动门'&&sideX<0;
   if(room<0)return true;
   const archView=room===9&&spot==='拱形双开门';
   const closetView=room===9&&['货架衣柜','短衣区','长衣区'].includes(spot);
   if(closetView&&key==='room9')return false;
   if(archView&&key==='room9'&&sideX>0)return false;
   // Hide the floating ceiling fixture in close-ups of the fittings.
+  if(kitchenDoorView(spot)&&['room5','ceiling6','ceiling8'].includes(key))return false;
   if(key==='room5'&&room===5&&spot==='冰箱地柜')return false;
   if(key==='room7'&&room===7&&['洗漱台','淋浴区'].includes(spot))return false;
-  const hallView=room===6&&sideX<0;
   // The kitchen and utility balcony doorways line up when viewed from the entry.
   const kitchenFromEntry=room===6&&sideX>0;
+  const entryFromKitchen=room===5&&spot==='三联动门'&&sideX<0;
+  const hallView=(room===6&&sideX<0)||entryFromKitchen;
   if(key==='bathWet'||key==='bathHeater'||key==='bathFan'){
     // In the shower close-up the near wall is cut away with its fan.
     if(room===7&&spot==='淋浴区')return key==='bathWet'||(key==='bathFan'&&sideZ<=0);
@@ -176,6 +181,7 @@ export function showPart(key,room,sideX,sideZ,detail=false,spot=''){
   const deck=sideZ<0 ? (room===2?10:room===1?9:-1) : -1;
   const includes=id=>id===room||id===deck||((room===0||room===4)&&(id===0||id===4))
     ||(kitchenFromEntry&&(id===5||id===8))
+    ||(entryFromKitchen&&id===6)
     ||(room===8&&sideX<0&&id===5)||(room===5&&sideX>0&&id===8)
     ||(room===10&&sideZ>0&&id===2)||(room===9&&!closetView&&sideZ>0&&id===1);
   if(key.startsWith('wardrobe')){
@@ -189,7 +195,7 @@ export function showPart(key,room,sideX,sideZ,detail=false,spot=''){
     const [axis,,,,neg,pos,opening]=walls[Number(key.slice(4))];
     if(opening?.[2]==='balconyArch')return includes(9)&&!closetView;
     if(fromHall && (opening?.[2]==='bath'||neg===7||pos===7))return true;
-    if(hallView && axis==='x'&&(neg===7||pos===7))return true;
+    if(hallView && (axis==='x'||entryFromKitchen)&&(neg===7||pos===7))return true;
     if(kitchenFromEntry&&axis==='x'&&(neg===5||pos===5))return true;
     // The open bedroom door projects into the camera's path across the hall.
     if(room===4&&detail&&opening?.[2]==='bedroom')return false;
@@ -216,7 +222,7 @@ export function showPart(key,room,sideX,sideZ,detail=false,spot=''){
   if(key==='aquarium')return includes(0)&&spot!=='电视墙';
   if(key==='sofa')return includes(0)&&sideX<=0;
   if(key==='kitchenRun')return includes(5)&&!(room===5&&detail&&sideZ<0);
-  if(key==='fridge')return includes(5)&&(sideZ<=0||kitchenFromEntry);
-  const match=key.match(/^(?:room|floor)(\d+)$/);
+  if(key==='fridge')return includes(5)&&!entryFromKitchen&&(sideZ<=0||kitchenFromEntry);
+  const match=key.match(/^(?:room|floor|ceiling)(\d+)$/);
   return match?includes(Number(match[1])):true;
 }
