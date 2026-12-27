@@ -92,7 +92,12 @@ export function createHouse(scene){
  const floors=[];
  function floor(id,x1,z1,x2,z2,c,planks=0){
    part('floor'+id);const w=x2-x1,d=z2-z1,x=(x1+x2)/2,z=(z1+z2)/2;
-   box(x,-.118,z,w,.23,d,0xdbc6af);
+   // The printed floor is the slab's only top face. Keep the sides and base
+   // in the solid batch, meeting the finish at y=0 without a second surface.
+   const thickness=.233,slab=new T.BoxGeometry(w,thickness,d);
+   slab.setIndex(Array.from(slab.index.array).filter(i=>slab.attributes.normal.getY(i)<=0));
+   slab.clearGroups();
+   add(slab,x,-thickness/2,z,0xdbc6af);
    const ctx=canvas(Math.round(w*104),Math.round(d*104));ctx.scale(ctx.canvas.width/w,ctx.canvas.height/d);ctx.translate(-x1,-z1);
    ctx.fillStyle=c;ctx.fillRect(x1,z1,w,d);
    for(let j=z1,n=0;j<z2;j+=planks?.21:.86,n++){
@@ -101,8 +106,9 @@ export function createHouse(scene){
       ctx.strokeStyle=planks?'#70482422':'#7a675423';ctx.lineWidth=.007;ctx.strokeRect(i,j,planks?1.5:.86,planks?.21:.86);
     }
    }
-   panel(x,0,z,w,d,ctx,-pi/2).userData.room=id;
-   floors.push({ctx,x1,x2,z1,z2});
+   const top=panel(x,0,z,w,d,ctx,-pi/2);
+   top.userData.room=id;
+   floors.push({ctx,x1,x2,z1,z2,material:top.material});
  }
  function ao(x,z,w,d,alpha=.29,blur=.19){
   for(const floor of floors){
@@ -114,8 +120,6 @@ export function createHouse(scene){
      if(!floor.diningLayer){
        const layer=canvas(ctx.canvas.width,ctx.canvas.height);
        layer.setTransform(ctx.getTransform());
-       const mat=new T.MeshBasicMaterial({map:tex(layer),transparent:true,depthWrite:false});
-       add(new T.PlaneGeometry(x2-x1,z2-z1),(x1+x2)/2,.001,(z1+z2)/2,mat,0,-pi/2);
        floor.diningLayer=layer;
      }
      ctx=floor.diningLayer;
@@ -175,6 +179,18 @@ export function createHouse(scene){
  furnishBedrooms(tools);
  furnishService(tools);
  const bathDoor=furnishDryZone(tools);
+ // Composite after all permanent shadows have been painted. Switching maps
+ // keeps the table's shadow on the same surface, even in a distant overview.
+ const diningFloors=[];
+ for(const {ctx,diningLayer,material} of floors){
+   if(!diningLayer)continue;
+   diningLayer.resetTransform();
+   diningLayer.globalCompositeOperation='destination-over';
+   diningLayer.drawImage(ctx.canvas,0,0);
+   const furnished=tex(diningLayer);
+   diningFloors.push({material,empty:material.map,furnished});
+   material.map=furnished;
+ }
  for(const ac of acs){
   part('ac'+ac.room);
   box(ac.x,ac.y,ac.z,.274,.333,.954,white,.049);
@@ -224,6 +240,7 @@ export function createHouse(scene){
  function cut(room,close,sideX=0,sideZ=0,detail=false,spot=''){
    daylight.ground.visible=!close;
    for(const [key,g] of groups)g.visible=showPart(key,close?room:-1,sideX,sideZ,detail,spot);
+   for(const {material,empty,furnished} of diningFloors)material.map=groups.get('diningSet').visible?furnished:empty;
  }
  update();return {home,update,cut,fixtures,sideboard,bathDoor,archDoor,kitchenDoor,visible:key=>groups.get(key)?.visible!==false};
 }

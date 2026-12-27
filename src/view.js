@@ -8,6 +8,7 @@ import {rooms,lamps,acs,state as s,appliances,byRoom} from './data.js';
 
 import {balconyArch,dining,laundry,northDegrees,wardrobeRacks} from './plan.js';
 import {topScale,dimensions,wholePose} from './dimensions.js';
+import {fitDepth,startOrbit} from './orbit.js';
 
 const rad=Math.PI/180;
 const [west,north,south]=wardrobeRacks;
@@ -46,8 +47,10 @@ export function makeView(el,choose,act){
  renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
  renderer.shadowMap.needsUpdate=true;
  const canvas=renderer.domElement;el.prepend(canvas);
- const perspective=new T.PerspectiveCamera(34,1,.05,160),scene=new T.Scene(),model=createHouse(scene);
- const ortho=new T.OrthographicCamera(-1,1,1,-1,.05,160);
+ const perspective=new T.PerspectiveCamera(34),scene=new T.Scene(),model=createHouse(scene);
+ const ortho=new T.OrthographicCamera();
+ // Exclude the large shadow catcher outside the house.
+ const bounds=new T.Box3().setFromObject(model.home).getBoundingSphere(new T.Sphere());
  const dims=el.querySelector('.dimensions');
  let camera=perspective,dimBounds=[];
  const labels=el.querySelector('.labels'),compass=el.querySelector('.compass');
@@ -80,7 +83,7 @@ export function makeView(el,choose,act){
  function schedule(){if(!frame)frame=requestAnimationFrame(draw)}
  function resize(){
    const cw=el.clientWidth,ch=el.clientHeight;if(!cw||!ch)return;
-   measure=true;w=cw;h=ch;perspective.aspect=w/h;perspective.updateProjectionMatrix();renderer.setSize(w,h,false);
+   measure=true;w=cw;h=ch;perspective.aspect=w/h;renderer.setSize(w,h,false);
    tween=null;pose=gotoPose();
    zoomLimit=Math.max(46,1.25*21.6*Math.max(1,1.56*h/w));
    for(const it of items)it.offset=null;
@@ -170,14 +173,15 @@ export function makeView(el,choose,act){
   if(top){
     const half=d*Math.tan(17*rad);
     Object.assign(ortho,{left:-half*w/h,right:half*w/h,top:half,bottom:-half});
-    ortho.updateProjectionMatrix();
     if(Math.cos(a)>.999999)dimBounds=dimensions(dims,w,h,x,z,h/(2*half));
   }
   if(!dimBounds.length)dims.replaceChildren();
   camera.up.set(0,1,0);
   if(top)camera.up.set(-Math.sin(a),0,-Math.cos(a));
   camera.position.set(x+d*Math.cos(b)*Math.sin(a),y+d*Math.sin(b),z+d*Math.cos(b)*Math.cos(a));
-  camera.lookAt(x,y,z);camera.updateMatrixWorld();renderer.render(scene,camera);
+  camera.lookAt(x,y,z);camera.updateMatrixWorld();
+  fitDepth(camera,bounds);
+  renderer.render(scene,camera);
   compass.style.transform='rotate('+(a+northDegrees*rad)+'rad)';
   // Reposition after a preset flight. Manual rotation and zoom stay live.
   labels.classList.toggle('flying',!!tween);
@@ -254,14 +258,22 @@ export function makeView(el,choose,act){
    if(!pts.has(e.pointerId)||!drag)return;
    pts.set(e.pointerId,e);const dx=e.x-drag.x,dy=e.y-drag.y;
    if(!drag.moved&&Math.hypot(dx,dy)<3)return;
-   tween=null;drag={x:e.x,y:e.y,moved:true};
+   drag.x=e.x;drag.y=e.y;drag.moved=true;
    if(pts.size===2){let n=span();pose[5]=clamp(pose[5]*lastDist/(n||1),2,zoomLimit);lastDist=n}
    else if(s.pan||e.buttons===2||e.shiftKey){
+    drag.orbit=null;
     // Translate in the screen plane at the target depth, even in low-angle close-ups.
     const unitsPerPixel=2*pose[5]*Math.tan(17*rad)/h;
     offset.set(-dx,dy,0).applyQuaternion(camera.quaternion).multiplyScalar(unitsPerPixel);
     pose[0]+=offset.x;pose[1]+=offset.y;pose[2]+=offset.z;
-   }else{pose[3]-=dx*.006;pose[4]=clamp(pose[4]+dy*.006,.16,1.5704)}
+   }else{
+    drag.orbit??=startOrbit(e.pointerType==='touch');
+    const step=drag.orbit(dx,dy);
+    if(!step)return;
+    pose[3]-=step.turn*.006;
+    if(step.tilt)pose[4]=clamp(pose[4]+step.tilt*.006,.16,1.5704);
+   }
+   tween=null;
    schedule()
  };
  canvas.onpointerup=e=>{
