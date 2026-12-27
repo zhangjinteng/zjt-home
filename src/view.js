@@ -2,6 +2,7 @@ import * as T from 'three';
 import {layoutLabels,projectFurniture,roomAnchor} from './label-layout.js';
 import {createHouse} from './house.js';
 import {archSpot} from './balcony-arch.js';
+import {wetDoor} from './bathroom.js';
 import {kitchenDoorView,kitchenOpening} from './kitchen-door.js';
 import {sideboardView} from './sideboard.js';
 import {brightness,lightSummary} from './lighting.js';
@@ -35,7 +36,8 @@ export const views=[
  {'入户门':[1.39,1,-5.18,-77,17,3.95],'鞋柜':[.875,1,-5.69,-19,17,3.86],
   '望向厨房':[kitchenOpening.x,1,kitchenOpening.z,83,8,4.76]},
  {'干区入口':[1.49,1.087,-3.32,-93,3,4.07],'拱窗':[1.458,1.38,-2.898,-103,3,2.42],
-  '洗漱台':[2.02,1.135,-2.787,178,16,3.89],'淋浴区':[3.38,1.04,-3.62,5,25,4.56]},
+  '洗漱台':[2.02,1.135,-2.787,178,16,3.89],'湿区门':[wetDoor.x,1.025,wetDoor.z,81,2,4.22],
+  '淋浴区':[3.38,1.04,-3.62,5,25,4.56]},
  {'洗衣台':[laundry.x,.65,laundry.z,8,16,3.10],
   '洗衣机':[appliances[12].x,.53,appliances[12].z,12,9,2.14]},
  {[archSpot]:[balconyArch.x,1.00,balconyArch.z,90,3,4.52],
@@ -67,7 +69,7 @@ export function makeView(el,choose,act){
    if(top){alt=89.97;az=0;d*=1.39;y=.4;z=rooms[room].z}
    if(low){alt=21;d*=1.06}
    // Leave room for the second row of controls above the doorway on narrow screens.
-   const doorView=s.spot===archSpot||kitchenDoorView(s.spot);
+   const doorView=s.spot===archSpot||s.spot==='湿区门'||kitchenDoorView(s.spot);
    if(doorView&&matchMedia('(max-width:960px)').matches){
      if(s.spot===archSpot){y=1.17;d=5.20}
      else{y=1.22;d=4.85}
@@ -162,7 +164,7 @@ export function makeView(el,choose,act){
   const sideX=side(Math.sin(a)),sideZ=side(Math.cos(a));
   const detail=s.spot!=='全景';
   // Remove the ceiling when orbiting up from the hall to look into the bath.
-  const cutSpot=s.room===7&&b>25*rad&&['干区入口','拱窗'].includes(s.spot)?'全景':s.spot;
+  const cutSpot=s.room===7&&b>25*rad&&['干区入口','拱窗','湿区门'].includes(s.spot)?'全景':s.spot;
   const key=near?[s.room,sideX,sideZ,cutSpot,s.studyChair].join('/'):'whole';
   if(model.key!==key){
     model.key=key;model.cut(s.room,near,sideX,sideZ,detail,cutSpot);
@@ -223,7 +225,8 @@ export function makeView(el,choose,act){
  let fittingHit=false;
  function pick(e){
    fittingHit=false;
-   if(s.room!==-1&&s.room!==5&&s.room!==6&&s.spot!=='餐边柜'&&s.spot!==archSpot)return;
+   const bath=s.spot==='湿区门';
+   if(s.room!==-1&&s.room!==5&&s.room!==6&&s.spot!=='餐边柜'&&s.spot!==archSpot&&!bath)return;
    const b=canvas.getBoundingClientRect(),ray=new T.Raycaster();
    ray.setFromCamera({x:2*(e.clientX-b.left)/w-1,y:1-2*(e.clientY-b.top)/h},camera);
    if(s.spot==='餐边柜'){
@@ -231,15 +234,18 @@ export function makeView(el,choose,act){
      if(fittingHit)schedule();
      return;
    }
-   if(s.spot===archSpot){
+   if(s.spot===archSpot||bath){
      // The opening stays clickable even when the leaf swings out of view.
-     fittingHit=ray.intersectObject(model.archDoor.leaf,true).length>0;
+     const op=bath?'bathDoor':'archDoor';
+     fittingHit=ray.intersectObject(model[op].leaf,true).length>0;
      if(!fittingHit){
-       const {x,z,radius,spring}=balconyArch;
+       const {x,z}=bath?wetDoor:balconyArch;
        const hit=ray.ray.intersectPlane(new T.Plane(new T.Vector3(1,0,0),-x),new T.Vector3());
-       fittingHit=!!hit&&hit.y>=0&&Math.hypot(hit.z-z,Math.max(0,hit.y-spring))<=radius;
+       fittingHit=!!hit&&(bath
+         ?hit.y>=wetDoor.bottom&&hit.y<=wetDoor.top&&Math.abs(hit.z-z)<=wetDoor.width/2
+         :hit.y>=0&&Math.hypot(hit.z-z,Math.max(0,hit.y-balconyArch.spring))<=balconyArch.radius);
      }
-     if(fittingHit)act('archDoor');
+     if(fittingHit)act(op);
      return;
    }
    const meshes=[];

@@ -73,6 +73,40 @@ test('the wet-zone door pivots 90 degrees clear of the vanity, toilet and shower
   }
 });
 
+test('the wet-zone leaf has a recessed base and a curved grille over two columns of textured glass',t=>{
+  const pose=open=>{model.bathDoor.step(open,1);door.updateMatrixWorld(true)};
+  t.after(()=>pose(true));
+  pose(false);
+  const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(1,0,0));
+  function probe(offset,y){
+    ray.ray.origin.set(2,y,-3.785+offset);
+    return ray.intersectObject(door,true)[0];
+  }
+  const base=probe(.1,.18);
+  assert.equal(base.object.material.transparent,false);
+  assert.ok(base.distance>probe(.37,.18).distance,'panel sits behind the stiles');
+  for(const y of [.54,.92,1.30,1.65]){
+    assert.equal(probe(0,y).object.material.transparent,false,'centre bar');
+    for(const side of [-1,1]){
+      const glass=probe(side*.15,y).object.material;
+      assert.ok(glass.transparent && glass.bumpMap,'textured glass on both sides');
+    }
+  }
+  // Locate the bars by sight from the dry side, independent of how the leaf is batched.
+  function nextBar(offset,start){
+    for(let y=start;y<1.93;y+=.004)if(!probe(offset,y).object.material.transparent)return y;
+    assert.fail('missing grille at '+[offset,start]);
+  }
+  const bars=[.54,.92,1.30].map(y=>nextBar(-.15,y));
+  assert.ok(bars[0]>.68 && bars[0]<.80 && bars[2]>1.43 && bars[2]<1.59,'three cross rails');
+  assert.ok(Math.abs(bars[2]-2*bars[1]+bars[0])<.01,'even spacing');
+  for(const side of [-1,1]){
+    const shoulder=nextBar(side*.27,1.59), crown=nextBar(side*.15,1.65);
+    assert.ok(crown>shoulder+.045,'the arch rises towards the middle');
+    assert.ok(probe(side*.27,1.84).object.material.transparent,'glass above the arch');
+  }
+});
+
 test('the shower projects from the wall opposite the WC over the same tray',()=>{
   const wet=group('bathWet');
   const probe=(x,y,z,dir,range)=>new T.Raycaster(new T.Vector3(x,y,z),dir,0,range)
@@ -86,6 +120,9 @@ test('the shower projects from the wall opposite the WC over the same tray',()=>
 });
 
 test('bathroom cutaways keep the full ceiling at the entrance and a clear view of the mirror',()=>{
+  model.cut(7,true,1,0,true,'湿区门');
+  for(const name of ['bathCeiling','bathPartition','floor6'])assert.ok(group(name).visible,name);
+  for(const name of ['bathWet','bathHeater','bathFan'])assert.ok(!group(name).visible,name);
   model.cut(7,true,-1,0,true,'干区入口');
   assert.ok(group('bathCeiling').visible && group('room7').visible);
   model.cut(7,true,0,-1,true,'洗漱台');

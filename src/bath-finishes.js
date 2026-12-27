@@ -24,21 +24,36 @@ function image(w,h,paint) {
   return map;
 }
 
+// The ridges of hammered glass catch light along the boundaries between dimples.
+function hammeredGlint(x,y){
+  let near=Infinity,next=Infinity,slope=0;
+  for(let i=Math.floor(x)-1;i<=Math.floor(x)+1;i++){
+    for(let j=Math.floor(y)-1;j<=Math.floor(y)+1;j++){
+      const dx=x-i-.18-.64*noise(i,j),dy=y-j-.18-.64*noise(i+20,j-37);
+      const d=dx*dx+dy*dy;
+      if(d<near){next=near;near=d;slope=dy-dx}
+      else if(d<next)next=d;
+    }
+  }
+  return slope*(12+81*Math.exp(-8*(next-near)));
+}
+
 export function privacyGlass(warm,density=1) {
   const map=image(256,512,(u,v)=>{
     const x=u*36*density, y=v*72*density;
     const a=field(x,y),b=field(x*1.78+74,y*1.78);
     const ripple=.76*a+.24*b-.5;
-    const glint=field(x+.28,y-.24)-a;
     const uv=u+.07*ripple, vv=v+.11*ripple;
     const edge=Math.min(uv,1-uv,vv,1-vv);
     const shadow=Math.max(0,.1-edge)*215;
     const haze=field(uv*3.4+7,vv*5.6);
-    const d=30*ripple+94*glint+28*(haze-.5)-shadow+18*(field(3*x,3*y)-.5);
+    const grain=30*ripple+28*(haze-.5)+18*(field(3*x,3*y)-.5);
     if(!warm){
-      const k=d+36*uv+20*vv-15*Math.cos(7*uv+2*vv);
+      const glint=hammeredGlint(x+.4*ripple,y+.3*b);
+      const k=glint+.25*grain+36*uv+20*vv-15*Math.cos(7*uv+2*vv)-shadow;
       return [139+k,167+k,183+k];
     }
+    const d=grain+94*(field(x+.28,y-.24)-a)-shadow;
     const light=Math.exp(-((uv-.5)**2*4+(vv-.55)**2*5));
     const band=16*Math.sin(vv*19+uv*1.8);
     return [200+light*52+d+band,185+light*27+d+band,162+light*4+d+band];

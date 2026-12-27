@@ -94,6 +94,7 @@ function chrome(){
  const lightHint=list.length?ico('Lightbulb')+countLights(list)+' 盏灯开启':'暂无独立灯光';
  const doorSpot=s.room===5?'三联动门':s.room===6?'望向厨房':'';
  $('.hint').innerHTML=kitchenDoorView(s.spot)?'三联动门 · 点击门扇或门洞'+(s.kitchenOpen?'关门':'开门'):
+   s.spot==='湿区门'?'点击门扇或门洞'+(s.bathOpen?'关门':'开门'):
    doorSpot&&s.central?btn(ico('DoorOpen')+'查看推拉门'+chev,'spot:'+doorSpot):
    s.spot==='餐边柜'?'点击柜门或抽屉开合':
    wardrobeViews[s.spot]?'柜深 '+Math.round(wardrobe.depth*100)+' cm · 通道 '+Math.round(wardrobe.aisle*100)+' cm':
@@ -287,6 +288,8 @@ if(initialSpot==='fish'){
  appliances[0].on=true;
 }else if(initialSpot==='dry'){
  Object.assign(s,{room:7,spot:'干区入口',tab:'灯光'});
+}else if(initialSpot==='bath-door'){
+ Object.assign(s,{room:7,spot:'湿区门',tab:'灯光',bathOpen:false});
 }else if(initialSpot==='vanity'){
  Object.assign(s,{room:7,spot:'洗漱台',tab:'灯光'});
 }else if(initialSpot==='shower'){

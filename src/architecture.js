@@ -153,9 +153,10 @@ export function buildShell({part,floor,ao,box,cyl,ball,glass,plant}){
 // The living and dining zones stay connected, including the short passage.
 export function showPart(key,room,sideX,sideZ,detail=false,spot=''){
   const fromHall=room===7&&['干区入口','拱窗'].includes(spot)&&sideX<0;
-  if(key==='bathCeiling')return fromHall;
+  const fromWetDoor=room===7&&spot==='湿区门'&&sideX>0;
+  if(key==='bathCeiling')return fromHall||fromWetDoor;
   if(key==='kitchenCeiling')return room===6&&spot==='望向厨房'&&sideX>0;
-  if(key==='entryCeiling')return room===5&&spot==='三联动门'&&sideX<0;
+  if(key==='entryCeiling')return (room===5&&spot==='三联动门'&&sideX<0)||fromWetDoor;
   if(room<0)return true;
   const archView=room===9&&spot===archSpot;
   const closetView=room===9&&['货架衣柜','短衣区','长衣区'].includes(spot);
@@ -170,6 +171,7 @@ export function showPart(key,room,sideX,sideZ,detail=false,spot=''){
   const entryFromKitchen=room===5&&spot==='三联动门'&&sideX<0;
   const hallView=(room===6&&sideX<0)||entryFromKitchen;
   if(key==='bathWet'||key==='bathHeater'||key==='bathFan'){
+    if(fromWetDoor)return false;
     // In the shower close-up the near wall is cut away with its fan.
     if(room===7&&spot==='淋浴区')return key==='bathWet'||(key==='bathFan'&&sideZ<=0);
     return (room===7&&spot!=='洗漱台')||hallView;
@@ -177,7 +179,7 @@ export function showPart(key,room,sideX,sideZ,detail=false,spot=''){
   if(key==='bathVanity')return (room===7&&spot!=='淋浴区')||hallView;
   if(key==='bathPartition')return room===7||hallView;
   if(key==='floor7'&&hallView)return true;
-  if(key==='floor6'&&fromHall)return true;
+  if(key==='floor6'&&(fromHall||fromWetDoor))return true;
   // Looking through a doorway reveals only the space on its other side.
   const deck=sideZ<0 ? (room===2?10:room===1?9:-1) : -1;
   const includes=id=>id===room||id===deck||((room===0||room===4)&&(id===0||id===4))
@@ -196,6 +198,7 @@ export function showPart(key,room,sideX,sideZ,detail=false,spot=''){
     const [axis,,,,neg,pos,opening]=walls[Number(key.slice(4))];
     if(opening?.[2]==='balconyArch')return includes(9)&&!closetView;
     if(fromHall && (opening?.[2]==='bath'||neg===7||pos===7))return true;
+    if(fromWetDoor&&(pos===6||opening?.[2]==='entry'))return true;
     if(hallView && (axis==='x'||entryFromKitchen)&&(neg===7||pos===7))return true;
     if(kitchenFromEntry&&axis==='x'&&(neg===5||pos===5))return true;
     // The open bedroom door projects into the camera's path across the hall.
