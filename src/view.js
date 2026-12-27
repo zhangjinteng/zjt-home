@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {layoutLabels,projectFurniture,roomAnchor} from './label-layout.js';
 import {createHouse} from './house.js';
+import {archSpot} from './balcony-arch.js';
 import {kitchenDoorView,kitchenOpening} from './kitchen-door.js';
 import {sideboardView} from './sideboard.js';
 import {brightness,lightSummary} from './lighting.js';
@@ -37,7 +38,7 @@ export const views=[
   '洗漱台':[2.02,1.135,-2.787,178,16,3.89],'淋浴区':[3.38,1.04,-3.62,5,25,4.56]},
  {'洗衣台':[laundry.x,.65,laundry.z,8,16,3.10],
   '洗衣机':[appliances[12].x,.53,appliances[12].z,12,9,2.14]},
- {'拱形双开门':[balconyArch.x,1.04,balconyArch.z,90,3,4.15],
+ {[archSpot]:[balconyArch.x,1.00,balconyArch.z,90,3,4.52],
   ...wardrobeViews},
  {'花架':[-3.88,.83,4.605,75,30,3.9],'书房门':[-3.37,1.02,2.75,25,32,4.75]}
 ];
@@ -66,9 +67,10 @@ export function makeView(el,choose,act){
    if(top){alt=89.97;az=0;d*=1.39;y=.4;z=rooms[room].z}
    if(low){alt=21;d*=1.06}
    // Leave room for the second row of controls above the doorway on narrow screens.
-   const doorView=s.spot==='拱形双开门'||kitchenDoorView(s.spot);
+   const doorView=s.spot===archSpot||kitchenDoorView(s.spot);
    if(doorView&&matchMedia('(max-width:960px)').matches){
-     y=1.22;d=4.85;
+     if(s.spot===archSpot){y=1.17;d=5.20}
+     else{y=1.22;d=4.85}
    }
    const minAspect=(wardrobeViews[s.spot]||s.spot==='洗衣台') ? 1.02 : s.spot==='餐边柜' ? .96 : doorView ? .81 :
      (room===7||room===8)&&s.spot!=='全景' ? .86 : 1.25;
@@ -115,7 +117,7 @@ export function makeView(el,choose,act){
       tag(roomAnchor(room),name,()=>choose(id),lightSummary(lamps(id)).on,id===0);
     }else{
      // Keep device labels off the architectural close-ups.
-     if(kitchenDoorView(s.spot)||(s.room===7&&s.spot!=='全景')||wardrobeViews[s.spot]||['阳台通道','阳台门','书房门','整墙柜','冰箱地柜','电视墙','洗衣台','拱形双开门'].includes(s.spot)){schedule();return}
+     if(kitchenDoorView(s.spot)||(s.room===7&&s.spot!=='全景')||wardrobeViews[s.spot]||['阳台通道','阳台门','书房门','整墙柜','冰箱地柜','电视墙','洗衣台',archSpot].includes(s.spot)){schedule();return}
      for(const l of lamps(s.room)){
       if(s.spot==='洗衣机')continue;
       if(s.spot==='餐边柜'&&l.id!==15)continue;
@@ -221,7 +223,7 @@ export function makeView(el,choose,act){
  let fittingHit=false;
  function pick(e){
    fittingHit=false;
-   if(s.room!==-1&&s.room!==5&&s.room!==6&&s.spot!=='餐边柜'&&s.spot!=='拱形双开门')return;
+   if(s.room!==-1&&s.room!==5&&s.room!==6&&s.spot!=='餐边柜'&&s.spot!==archSpot)return;
    const b=canvas.getBoundingClientRect(),ray=new T.Raycaster();
    ray.setFromCamera({x:2*(e.clientX-b.left)/w-1,y:1-2*(e.clientY-b.top)/h},camera);
    if(s.spot==='餐边柜'){
@@ -229,9 +231,9 @@ export function makeView(el,choose,act){
      if(fittingHit)schedule();
      return;
    }
-   if(s.spot==='拱形双开门'){
-     // Include the space between the leaves, so the same tap can close them.
-     fittingHit=ray.intersectObjects(model.archDoor.leaves,true).length>0;
+   if(s.spot===archSpot){
+     // The opening stays clickable even when the leaf swings out of view.
+     fittingHit=ray.intersectObject(model.archDoor.leaf,true).length>0;
      if(!fittingHit){
        const {x,z,radius,spring}=balconyArch;
        const hit=ray.ray.intersectPlane(new T.Plane(new T.Vector3(1,0,0),-x),new T.Vector3());

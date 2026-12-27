@@ -1,5 +1,6 @@
 import {zones,walls,rails,utility,glazing,wallHeight as H} from './plan.js';
 import {kitchenDoorView} from './kitchen-door.js';
+import {archSpot} from './balcony-arch.js';
 
 const ivory=0xfffaf0,oak=0xbb8862,walnut=0x77513a,frame=0x4f5a66,stone=0xe8e3d9,metal=0xc3c7c6;
 const finishes={tile:'#f5ede1',oak:'#e8ccaa',stone:'#dacfc3',deck:'#c69f78'};
@@ -156,7 +157,7 @@ export function showPart(key,room,sideX,sideZ,detail=false,spot=''){
   if(key==='kitchenCeiling')return room===6&&spot==='望向厨房'&&sideX>0;
   if(key==='entryCeiling')return room===5&&spot==='三联动门'&&sideX<0;
   if(room<0)return true;
-  const archView=room===9&&spot==='拱形双开门';
+  const archView=room===9&&spot===archSpot;
   const closetView=room===9&&['货架衣柜','短衣区','长衣区'].includes(spot);
   if(closetView&&key==='room9')return false;
   if(archView&&key==='room9'&&sideX>0)return false;

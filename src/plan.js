@@ -13,8 +13,10 @@ export const wallHeight=2.06;
 export const dining={tableX:2.37,z:-1.16,cabinetBack:4.09,stripDepth:.322};
 export const balconyEnd=7.90; // Beyond the 11.8 m chain, estimated from the drawing.
 export const glazing={cap:.056,capDepth:.064,pane:.019,sill:.16};
-// The divider runs from the bedroom wall to the inside of the glazing cap.
-export const balconyArch={x:-2.17,z:6.93,radius:.53,spring:1.435,depth:.12};
+// The opening and the finished leaf share a spring line. Leave 10 mm below
+// the leaf and 50 mm above the opening for the rounded casing.
+const leafWidth=.80,leafHeight=1.95;
+export const balconyArch={x:-2.17,z:6.93,radius:.45,spring:leafHeight+.01-leafWidth/2,depth:.12,leafWidth,leafHeight};
 // The two returns face each other, centred on the arched doorway.
 export const wardrobe={depth:.50,aisle:.80,height:2};
 const {depth,aisle}=wardrobe;

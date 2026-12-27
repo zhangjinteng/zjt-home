@@ -47,6 +47,21 @@ export function privacyGlass(warm,density=1) {
     transparent:true,depthWrite:false,opacity:.968,side:T.DoubleSide,forceSinglePass:true});
 }
 
+// Narrow, vertical flutes scatter the wardrobe colours behind the arch door.
+// The mipmapped texture averages the ridges when the whole flat is in view.
+export function reededGlass(){
+  const map=image(512,256,(u,v)=>{
+    const phase=u*38*2*Math.PI;
+    const ridge=22*Math.sin(phase)+30*Math.max(0,Math.cos(phase))**6;
+    const wash=field(4*u+.035*Math.sin(phase),6*v)-.5;
+    const light=54*v+26*u+26*wash+ridge;
+    return [76+light,125+light,144+light+18*v];
+  });
+  return new T.MeshPhongMaterial({map,bumpMap:map,bumpScale:.003,
+    emissiveMap:map,emissive:0x7794aa,specular:0xbaddf1,shininess:66,
+    opacity:.92,transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true});
+}
+
 export function walnutFinish(){
   const map=image(256,128,(x,y)=>{
     const line=y*38+1.8*field(2*x,3*y)+.67*Math.sin(8*x+5*y);

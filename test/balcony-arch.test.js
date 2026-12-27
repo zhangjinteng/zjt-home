@@ -40,8 +40,9 @@ test('the divider runs from the bedroom wall to the glazing, beside the existing
     for(const y of [.2,2.04])assert.ok(partition.getObjectById(probe(offset,y)?.id));
   }
   for(const side of [-1,1]){
-    model.cut(9,true,side,0,true,'拱形双开门');
+    model.cut(9,true,side,0,true,'拱形单开门');
     assert.ok(partition.visible,'visible from either side');
+    assert.equal(model.visible('room9'),side<0,'hide the plants in front of the door');
   }
   model.cut(-1,false);
   assert.ok(partition.visible);
@@ -86,41 +87,68 @@ test('wardrobe close-ups cut away foreground obstacles and restore them in the p
   model.cut(-1,false);
 });
 
-test('both glazed leaves swing away from the wardrobes, clearing the arched opening',()=>{
-  const {leaves}=model.archDoor;
+test('a single 80 × 195 cm leaf fits the 90 × 201 cm arch with the lever on the left',()=>{
+  const {leaf}=model.archDoor;
+  const [a,b]=walls[index][6];
+  assert.equal(Math.round((b-a)*1000),900);
+  assert.equal(Math.round((spring+radius)*1000),2010);
+  assert.equal(partition.children.filter(c=>c.isGroup).length,1);
+  assert.ok(leaf.position.z<z && leaf.rotation.y===0,'hinge on the right as seen from the balcony');
+  const bounds=new T.Box3().setFromObject(leaf,true);
+  assert.equal(Math.round(bounds.min.y*1000),10,'floor gap');
+  assert.equal(Math.round((bounds.max.y-bounds.min.y)*1000),1950);
+  for(const sign of [-1,1]){
+    assert.ok(leaf.getObjectById(probe(sign*.399,.50)?.id));
+    assert.ok(!leaf.getObjectById(probe(sign*.402,.50)?.id));
+    // Stop just short of the door face to hit only the projecting hardware.
+    const ray=new T.Raycaster(new T.Vector3(x+.3,.818,z+sign*.338),new T.Vector3(-1,0,0),0,.19);
+    assert.equal(ray.intersectObject(leaf,true).length>0,sign>0);
+  }
+});
+
+test('one arched pane has two columns and three rows of glass',()=>{
+  const {leaf}=model.archDoor;
+  const pane=probe(.14,1.32);
+  assert.ok(pane?.material.transparent && leaf.getObjectById(pane.id));
+  for(const y of [.96,1.32,1.74]){
+    for(const sign of [-1,1])assert.equal(probe(sign*.14,y)?.id,pane.id);
+    assert.equal(probe(0,y)?.material.transparent,false,'centre bar');
+  }
+  for(const y of [1.117,1.468]){
+    for(const sign of [-1,1])assert.equal(probe(sign*.14,y)?.material.transparent,false,'cross rail');
+  }
+});
+
+test('the single leaf swings outward 100 degrees, clearing the wardrobes and the entrance',()=>{
+  const {leaf}=model.archDoor,pivot=leaf.position.clone();
   const racks=boundsOf('wardrobeWest').union(boundsOf('wardrobeNorth')).union(boundsOf('wardrobeSouth'));
   assert.ok(racks.max.x<x-depth/2,'furniture stays behind the divider');
-  assert.equal(leaves.length,2);
-  const pivots=leaves.map(leaf=>leaf.position.clone());
-  assert.ok((pivots[0].z-z)*(pivots[1].z-z)<0,'opposite jambs');
-  for(const leaf of leaves){
-    assert.equal(Math.abs(leaf.rotation.y),0);
-    const pane=probe(Math.sign(leaf.position.z-z)*.18,1.13);
-    assert.ok(pane?.material.transparent && leaf.getObjectById(pane.id),'glass in each leaf');
-  }
+  const plants=new T.Box3();
+  model.home.getObjectByName('room9').traverse(o=>{
+    if(o.isMesh && o.material.userData.lampId==null)plants.expandByObject(o,true);
+  });
+  assert.ok(!plants.isEmpty());
   for(const open of [false,true,false]){
     for(let frame=0;frame<25;frame++){
       model.archDoor.step(open,.04);
-      for(const [i,leaf] of leaves.entries()){
-        assert.ok(leaf.position.equals(pivots[i]),'hinge stays fixed');
-        const bounds=new T.Box3().setFromObject(leaf,true);
-        assert.ok(bounds.min.z>6 && bounds.max.z<balconyEnd-.053,'clear of wall and glass');
-        assert.ok(bounds.min.x>racks.max.x,'clear of all three wardrobes');
-        // The back corners move slightly inward at the start of each swing.
-        assert.ok(pivots[i].z<z?bounds.max.z<z:bounds.min.z>z,'leaves never intersect');
-      }
+      assert.ok(leaf.position.equals(pivot),'hinge stays fixed');
+      const bounds=new T.Box3().setFromObject(leaf,true);
+      assert.ok(bounds.min.z>6 && bounds.max.z<balconyEnd-.053,'clear of wall and glass');
+      assert.ok(bounds.min.x>racks.max.x && !bounds.intersectsBox(plants),'clear of racks and plants');
     }
     model.home.updateMatrixWorld(true);
-    for(const sign of [-1,1]){
-      const leaf=leaves.find(l=>Math.sign(l.position.z-z)===sign);
-      if(open)assert.ok(new T.Box3().setFromObject(leaf,true).max.x>x+.4);
-      for(const y of [.3,1.1,1.67]){
-        const hit=probe(sign*.24,y);
-        if(open)assert.ok(!hit,'clear passage when open');
-        else assert.ok(hit && leaf.getObjectById(hit.id),'door blocks passage when closed');
-      }
-      if(open){
-        const y=spring+radius*.80;
+    assert.equal(leaf.rotation.y,open?T.MathUtils.degToRad(100):0);
+    for(const offset of [-.24,0,.24])for(const y of [.3,1.1,1.67]){
+      const hit=probe(offset,y);
+      if(open)assert.ok(!hit,'clear passage when open');
+      else assert.ok(hit && leaf.getObjectById(hit.id),'door blocks passage when closed');
+    }
+    if(open){
+      const bounds=new T.Box3().setFromObject(leaf,true);
+      assert.ok(bounds.max.x>x+.90 && bounds.max.z<z-.40,'door rests beside the full 80 cm aisle');
+      for(const sign of [-1,1])assert.ok(!probe(sign*.399,1),'clear to both jambs');
+      const y=spring+radius*.80;
+      for(const sign of [-1,1]){
         assert.ok(!probe(sign*.09,y),'clear below the crown');
         assert.ok(probe(sign*radius*.84,y),'solid wall above each shoulder');
       }
