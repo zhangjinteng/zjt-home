@@ -48,6 +48,23 @@ test('rotating the plan to north-up puts morning sun east and afternoon sun west
   assert.ok(x>0&&z>0);
 });
 
+test('VR calibration places solar-noon shadows 16 degrees left of plan up',()=>{
+  assert.equal(northDegrees,-16);
+  const scene=new T.Scene(),light=createDaylight(scene);
+  const sun=scene.children.find(x=>x.isDirectionalLight);
+  const noon=solarState(december,'白天');
+  near(noon.azimuth,180);
+  for(const sky of [noon,solarState(noon.ms)]){
+    light.update(sky,0);
+    assert.ok(sun.castShadow);
+    const ray=sun.target.position.clone().sub(sun.position).normalize();
+    // Trace the shadow from the top of a one-metre post to the floor.
+    const tip=new T.Vector3(0,1,0).addScaledVector(ray,-1/ray.y);
+    near(Math.atan2(tip.x,-tip.z)*180/Math.PI,-16);
+    near(tip.length(),1/Math.tan(sky.elevation*Math.PI/180));
+  }
+});
+
 test('previews stay fixed on the date, realtime moves every tick',()=>{
   for(const mode of ['清晨','白天','黄昏','夜晚']){
     const a=solarState(june,mode),b=solarState(june+hour,mode);

@@ -6,7 +6,8 @@ export const axes={
   left: [-5.90,-3.60,-.40,2.60,5.90],
   right: [-5.90,-4.40,-2.40,3.80,5.90]
 };
-export const northDegrees=-22;
+// Beike VR floor plan: clockwise from the top, north is 16° to the left.
+export const northDegrees=-16;
 export const wallHeight=2.06;
 // The table and sideboard share a centreline along the right-hand wall.
 export const dining={tableX:2.37,z:-1.16,cabinetBack:4.09,stripDepth:.322};
